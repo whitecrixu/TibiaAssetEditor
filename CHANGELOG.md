@@ -4,6 +4,19 @@ All notable changes to **Tibia MultiTool Editor By WhiteCrixu** (formerly *Tibia
 
 ---
 
+## Unreleased
+
+- 🎄 **Christmas theme**: night blue surfaces, berry red accents, snow white
+  text and a Christmas tree next to the title. It is the default from
+  1 December to 6 January; the main screen's theme list (Light / Dark /
+  Christmas) keeps a theme you pick by hand.
+- A *Merry Christmas* window with a Christmas tree greets you at startup while
+  the Christmas theme is on (can be turned off for the rest of the season).
+- The Halloween theme and its greeting are gone; a saved Halloween choice falls
+  back to your light / dark setting.
+
+---
+
 ## V2.6.6 — Creature pictures, OTB editor fix
 
 - Monster and NPC lists show the whole creature in its outfit colours (legacy

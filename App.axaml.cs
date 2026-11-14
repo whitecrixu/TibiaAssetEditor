@@ -29,7 +29,7 @@ public partial class App : Application
             e.Handled = true;
         };
 
-        AddHalloweenAccents();
+        AddChristmasAccents();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
@@ -40,25 +40,26 @@ public partial class App : Application
     }
 
     // dark based; Resources/Theme.axaml overrides the Semi colors for it
-    public static readonly ThemeVariant Halloween = new("Halloween", ThemeVariant.Dark);
+    public static readonly ThemeVariant Christmas = new("Christmas", ThemeVariant.Dark);
 
     // Semi copies its primary blue and its backgrounds into ~120 control brushes when it loads (check boxes,
     // selected rows, outline buttons, window background, ...), so overriding the SemiColor* keys alone leaves
-    // them as they were. Every dark brush that carries one of these shades gets a Halloween twin.
-    private static readonly Dictionary<Color, Color> HalloweenShades = new()
+    // them as they were. Every dark brush that carries one of these shades gets a Christmas twin
+    // (berry red accents, night blue surfaces).
+    private static readonly Dictionary<Color, Color> ChristmasShades = new()
     {
-        [Color.Parse("#54A9FF")] = Color.Parse("#FF7A1A"),
-        [Color.Parse("#7FC1FF")] = Color.Parse("#FF9A4D"),
-        [Color.Parse("#A9D7FF")] = Color.Parse("#FFB877"),
-        [Color.Parse("#135CB8")] = Color.Parse("#8A3F0D"),
-        [Color.Parse("#16161A")] = Color.Parse("#140C18"),
-        [Color.Parse("#232429")] = Color.Parse("#1F1326"),
-        [Color.Parse("#35363C")] = Color.Parse("#2C1C35"),
-        [Color.Parse("#43444A")] = Color.Parse("#382443"),
-        [Color.Parse("#4F5159")] = Color.Parse("#462D53"),
+        [Color.Parse("#54A9FF")] = Color.Parse("#E5484D"),
+        [Color.Parse("#7FC1FF")] = Color.Parse("#EF6A6E"),
+        [Color.Parse("#A9D7FF")] = Color.Parse("#F59A9C"),
+        [Color.Parse("#135CB8")] = Color.Parse("#7A1E22"),
+        [Color.Parse("#16161A")] = Color.Parse("#0C1620"),
+        [Color.Parse("#232429")] = Color.Parse("#14212D"),
+        [Color.Parse("#35363C")] = Color.Parse("#1C2D3C"),
+        [Color.Parse("#43444A")] = Color.Parse("#25394B"),
+        [Color.Parse("#4F5159")] = Color.Parse("#2E465B"),
     };
 
-    private void AddHalloweenAccents()
+    private void AddChristmasAccents()
     {
         var keys = new HashSet<string>();
         void Collect(object? provider, int depth)
@@ -83,17 +84,17 @@ public partial class App : Application
         }
         Collect(Styles, 0);
 
-        var halloween = new ResourceDictionary();
+        var christmas = new ResourceDictionary();
         foreach (string key in keys)
         {
             if (key.StartsWith("SemiColor") || !TryGetResource(key, ThemeVariant.Dark, out object? value))
                 continue;
-            if (value is ISolidColorBrush brush && HalloweenShades.TryGetValue(Color.FromRgb(brush.Color.R, brush.Color.G, brush.Color.B), out Color shade))
-                halloween[key] = new SolidColorBrush(Color.FromArgb(brush.Color.A, shade.R, shade.G, shade.B), brush.Opacity);
-            else if (value is Color color && HalloweenShades.TryGetValue(Color.FromRgb(color.R, color.G, color.B), out shade))
-                halloween[key] = Color.FromArgb(color.A, shade.R, shade.G, shade.B);
+            if (value is ISolidColorBrush brush && ChristmasShades.TryGetValue(Color.FromRgb(brush.Color.R, brush.Color.G, brush.Color.B), out Color shade))
+                christmas[key] = new SolidColorBrush(Color.FromArgb(brush.Color.A, shade.R, shade.G, shade.B), brush.Opacity);
+            else if (value is Color color && ChristmasShades.TryGetValue(Color.FromRgb(color.R, color.G, color.B), out shade))
+                christmas[key] = Color.FromArgb(color.A, shade.R, shade.G, shade.B);
         }
-        Resources.ThemeDictionaries[Halloween] = halloween;
+        Resources.ThemeDictionaries[Christmas] = christmas;
     }
 
     public static void SetTheme(MainWindow.UiTheme theme)
@@ -103,7 +104,7 @@ public partial class App : Application
             Current.RequestedThemeVariant = theme switch
             {
                 MainWindow.UiTheme.Light => ThemeVariant.Light,
-                MainWindow.UiTheme.Halloween => Halloween,
+                MainWindow.UiTheme.Christmas => Christmas,
                 _ => ThemeVariant.Dark,
             };
         }

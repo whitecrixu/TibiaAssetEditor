@@ -34,35 +34,35 @@
             <x:Double x:Key="Font.Xl">18</x:Double>
             <x:Double x:Key="Font.H1">22</x:Double>
 
-            <!-- Halloween theme (App.Halloween, based on dark): night purple surfaces, pumpkin accent,
-                 bone text. Everything not listed falls back to Semi's dark colours. -->
+            <!-- Christmas theme (App.Christmas, based on dark): night blue surfaces, berry red accent,
+                 snow white text, frosty borders. Everything not listed falls back to Semi's dark colours. -->
             <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="{x:Static local:App.Halloween}">
-                    <SolidColorBrush x:Key="SemiColorBackground0" Color="#140C18"/>
-                    <SolidColorBrush x:Key="SemiColorBackground1" Color="#1F1326"/>
-                    <SolidColorBrush x:Key="SemiColorBackground2" Color="#2C1C35"/>
-                    <SolidColorBrush x:Key="SemiColorBackground3" Color="#382443"/>
-                    <SolidColorBrush x:Key="SemiColorBackground4" Color="#462D53"/>
-                    <SolidColorBrush x:Key="SemiColorOverlayBackground" Color="#140C18"/>
+                <ResourceDictionary x:Key="{x:Static local:App.Christmas}">
+                    <SolidColorBrush x:Key="SemiColorBackground0" Color="#0C1620"/>
+                    <SolidColorBrush x:Key="SemiColorBackground1" Color="#14212D"/>
+                    <SolidColorBrush x:Key="SemiColorBackground2" Color="#1C2D3C"/>
+                    <SolidColorBrush x:Key="SemiColorBackground3" Color="#25394B"/>
+                    <SolidColorBrush x:Key="SemiColorBackground4" Color="#2E465B"/>
+                    <SolidColorBrush x:Key="SemiColorOverlayBackground" Color="#0C1620"/>
 
-                    <SolidColorBrush x:Key="SemiColorPrimary" Color="#FF7A1A"/>
-                    <SolidColorBrush x:Key="SemiColorPrimaryPointerover" Color="#FF9A4D"/>
-                    <SolidColorBrush x:Key="SemiColorPrimaryActive" Color="#FFB877"/>
-                    <SolidColorBrush x:Key="SemiColorPrimaryDisabled" Color="#8A3F0D"/>
-                    <SolidColorBrush x:Key="SemiColorPrimaryLight" Color="#33FF7A1A"/>
-                    <SolidColorBrush x:Key="SemiColorPrimaryLightPointerover" Color="#4DFF7A1A"/>
-                    <SolidColorBrush x:Key="SemiColorLink" Color="#FF9A4D"/>
-                    <SolidColorBrush x:Key="SemiColorFocusBorder" Color="#FF7A1A"/>
+                    <SolidColorBrush x:Key="SemiColorPrimary" Color="#E5484D"/>
+                    <SolidColorBrush x:Key="SemiColorPrimaryPointerover" Color="#EF6A6E"/>
+                    <SolidColorBrush x:Key="SemiColorPrimaryActive" Color="#F59A9C"/>
+                    <SolidColorBrush x:Key="SemiColorPrimaryDisabled" Color="#7A1E22"/>
+                    <SolidColorBrush x:Key="SemiColorPrimaryLight" Color="#33E5484D"/>
+                    <SolidColorBrush x:Key="SemiColorPrimaryLightPointerover" Color="#4DE5484D"/>
+                    <SolidColorBrush x:Key="SemiColorLink" Color="#F2C14E"/>
+                    <SolidColorBrush x:Key="SemiColorFocusBorder" Color="#E5484D"/>
 
-                    <SolidColorBrush x:Key="SemiColorText0" Color="#F6EBDC"/>
-                    <SolidColorBrush x:Key="SemiColorText1" Color="#E6D6C2"/>
-                    <SolidColorBrush x:Key="SemiColorText2" Color="#B3A08C"/>
-                    <SolidColorBrush x:Key="SemiColorText3" Color="#85766A"/>
+                    <SolidColorBrush x:Key="SemiColorText0" Color="#F5F8FB"/>
+                    <SolidColorBrush x:Key="SemiColorText1" Color="#DCE6EE"/>
+                    <SolidColorBrush x:Key="SemiColorText2" Color="#A6B8C7"/>
+                    <SolidColorBrush x:Key="SemiColorText3" Color="#7A8C9B"/>
 
-                    <SolidColorBrush x:Key="SemiColorFill0" Color="#1FB07CD9"/>
-                    <SolidColorBrush x:Key="SemiColorFill1" Color="#2EB07CD9"/>
-                    <SolidColorBrush x:Key="SemiColorFill2" Color="#3DB07CD9"/>
-                    <SolidColorBrush x:Key="SemiColorBorder" Color="#40B07CD9"/>
+                    <SolidColorBrush x:Key="SemiColorFill0" Color="#1FA8C8E0"/>
+                    <SolidColorBrush x:Key="SemiColorFill1" Color="#2EA8C8E0"/>
+                    <SolidColorBrush x:Key="SemiColorFill2" Color="#3DA8C8E0"/>
+                    <SolidColorBrush x:Key="SemiColorBorder" Color="#40A8C8E0"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>

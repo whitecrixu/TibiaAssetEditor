@@ -70,8 +70,8 @@
                 <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,16">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                         <i:Icon x:Name="AppIcon" Value="fa-cube" FontSize="28" Foreground="{DynamicResource SemiColorPrimary}"/>
-                        <TextBlock x:Name="HalloweenBadge" Text="🎃" FontSize="30" IsVisible="False" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource SemiColorPrimary}" ToolTip.Tip="Happy Halloween!"/>
+                        <TextBlock x:Name="ChristmasBadge" Text="🎄" FontSize="30" IsVisible="False" VerticalAlignment="Center"
+                                   Foreground="#3FAF63" ToolTip.Tip="Merry Christmas!"/>
                         <StackPanel>
                             <TextBlock Text="Tibia MultiTool Editor" FontSize="{StaticResource Font.H1}" FontWeight="Bold"/>
                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -102,7 +102,7 @@
                                   ToolTip.Tip="Colour theme">
                             <ComboBoxItem Content="Light"/>
                             <ComboBoxItem Content="Dark"/>
-                            <ComboBoxItem Content="🎃 Halloween"/>
+                            <ComboBoxItem Content="🎄 Christmas"/>
                         </ComboBox>
                     </StackPanel>
                 </Grid>

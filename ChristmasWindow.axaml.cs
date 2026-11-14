@@ -3,14 +3,14 @@ using Avalonia.Interactivity;
 
 namespace Assets_Editor
 {
-    public partial class HalloweenWindow : Window
+    public partial class ChristmasWindow : Window
     {
-        public HalloweenWindow()
+        public ChristmasWindow()
         {
             InitializeComponent();
         }
 
-        public bool HideThisYear => DontShowAgain.IsChecked == true;
+        public bool HideThisSeason => DontShowAgain.IsChecked == true;
 
         private void Close_Click(object? sender, RoutedEventArgs e) => Close();
     }

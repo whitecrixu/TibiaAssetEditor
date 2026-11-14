@@ -1,0 +1,56 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Assets_Editor.ChristmasWindow"
+        Title="Merry Christmas" Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" CanResize="False">
+    <StackPanel Margin="24" Spacing="10" HorizontalAlignment="Center">
+        <!-- Christmas tree, 200 x 200 -->
+        <Viewbox Width="200" Height="200" HorizontalAlignment="Center">
+            <Canvas Width="200" Height="200">
+                <!-- snowflakes -->
+                <Ellipse Canvas.Left="18"  Canvas.Top="30"  Width="5" Height="5" Fill="#E8F1F8"/>
+                <Ellipse Canvas.Left="170" Canvas.Top="18"  Width="4" Height="4" Fill="#E8F1F8"/>
+                <Ellipse Canvas.Left="34"  Canvas.Top="96"  Width="4" Height="4" Fill="#E8F1F8"/>
+                <Ellipse Canvas.Left="176" Canvas.Top="84"  Width="5" Height="5" Fill="#E8F1F8"/>
+                <Ellipse Canvas.Left="10"  Canvas.Top="150" Width="4" Height="4" Fill="#E8F1F8"/>
+                <Ellipse Canvas.Left="186" Canvas.Top="140" Width="4" Height="4" Fill="#E8F1F8"/>
+                <!-- snow on the ground -->
+                <Ellipse Canvas.Left="20" Canvas.Top="178" Width="160" Height="20" Fill="#E8F1F8"/>
+                <!-- trunk -->
+                <Rectangle Canvas.Left="88" Canvas.Top="160" Width="24" Height="26" Fill="#6B3E1E"/>
+                <!-- tree: three tiers, darker left half -->
+                <Path Data="M 100,92 L 25,166 L 175,166 Z" Fill="#2FA35A"/>
+                <Path Data="M 100,92 L 25,166 L 100,166 Z" Fill="#1E7A3E"/>
+                <Path Data="M 100,56 L 40,122 L 160,122 Z" Fill="#2FA35A"/>
+                <Path Data="M 100,56 L 40,122 L 100,122 Z" Fill="#1E7A3E"/>
+                <Path Data="M 100,24 L 56,82 L 144,82 Z" Fill="#2FA35A"/>
+                <Path Data="M 100,24 L 56,82 L 100,82 Z" Fill="#1E7A3E"/>
+                <!-- garlands -->
+                <Path Data="M 66,70 Q 100,86 134,66" Stroke="#F2C14E" StrokeThickness="2.5"/>
+                <Path Data="M 52,112 Q 100,132 150,106" Stroke="#F2C14E" StrokeThickness="2.5"/>
+                <Path Data="M 38,156 Q 100,176 164,150" Stroke="#F2C14E" StrokeThickness="2.5"/>
+                <!-- baubles -->
+                <Ellipse Canvas.Left="80"  Canvas.Top="52"  Width="12" Height="12" Fill="#E5484D"/>
+                <Ellipse Canvas.Left="112" Canvas.Top="60"  Width="10" Height="10" Fill="#5AA9E6"/>
+                <Ellipse Canvas.Left="64"  Canvas.Top="96"  Width="12" Height="12" Fill="#F2C14E"/>
+                <Ellipse Canvas.Left="100" Canvas.Top="100" Width="12" Height="12" Fill="#E5484D"/>
+                <Ellipse Canvas.Left="132" Canvas.Top="92"  Width="10" Height="10" Fill="#5AA9E6"/>
+                <Ellipse Canvas.Left="50"  Canvas.Top="138" Width="12" Height="12" Fill="#E5484D"/>
+                <Ellipse Canvas.Left="86"  Canvas.Top="142" Width="10" Height="10" Fill="#5AA9E6"/>
+                <Ellipse Canvas.Left="118" Canvas.Top="138" Width="12" Height="12" Fill="#F2C14E"/>
+                <Ellipse Canvas.Left="148" Canvas.Top="132" Width="10" Height="10" Fill="#E5484D"/>
+                <!-- star -->
+                <Path Data="M 100,4 L 105,16 L 118,16 L 108,24 L 112,37 L 100,29 L 88,37 L 92,24 L 82,16 L 95,16 Z" Fill="#F2C14E"/>
+            </Canvas>
+        </Viewbox>
+
+        <TextBlock Text="Merry Christmas!" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"
+                   Foreground="{DynamicResource SemiColorPrimary}"/>
+        <TextBlock Text="and a Happy New Year" FontSize="15" HorizontalAlignment="Center" Foreground="#F2C14E"/>
+        <TextBlock TextWrapping="Wrap" TextAlignment="Center" Classes="dim"
+                   Text="The editor is dressed for the holidays until 6 January. You can switch to the light or dark theme on the main screen at any time."/>
+
+        <CheckBox x:Name="DontShowAgain" Content="Don't show this again this season" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+        <Button Classes="primary" Content="Ho ho ho! Let's edit" HorizontalAlignment="Center" Click="Close_Click"/>
+    </StackPanel>
+</Window>

@@ -105,7 +105,7 @@ public partial class MainWindow : Window
         VersionLabel.Text = $"v{UpdateService.CurrentVersion}";
         Opened += async (_, _) =>
         {
-            await ShowHalloweenGreeting();
+            await ShowChristmasGreeting();
             if (SettingsList.CheckForUpdates)
                 await CheckForUpdatesAsync(manual: false);
         };
@@ -166,15 +166,19 @@ public partial class MainWindow : Window
 
     public enum UiDensity { Comfortable = 0, Cozy = 1, Compact = 2 }
 
-    public enum UiTheme { Light = 0, Dark = 1, Halloween = 2 }
+    // 2 was the Halloween theme (October 2026); a saved 2 now means "not chosen"
+    public enum UiTheme { Light = 0, Dark = 1, Christmas = 3 }
+
+    // order of the main window's theme list
+    private static readonly UiTheme[] ThemeOrder = { UiTheme.Light, UiTheme.Dark, UiTheme.Christmas };
 
     public class Settings
     {
         public bool DarkMode { get; set; }
-        // a theme picked in the main window; null follows DarkMode, with Halloween as the seasonal default
+        // a theme picked in the main window; null follows DarkMode, with Christmas as the seasonal default
         public UiTheme? Theme { get; set; }
-        // year the "Happy Halloween" window was turned off in
-        public int HalloweenGreetingHiddenYear { get; set; }
+        // season (the December's year) the "Merry Christmas" window was turned off in
+        public int ChristmasGreetingHiddenSeason { get; set; }
         public int LastPresetChoice { get; set; }
         public UiDensity Density { get; set; } = UiDensity.Cozy;
         public ObservableCollection<PresetSettings> Presets { get; set; } = [];
@@ -348,17 +352,19 @@ public partial class MainWindow : Window
             LoadDefaultSettings();
         }
 
+        if (SettingsList.Theme is { } saved && !Enum.IsDefined(saved))
+            SettingsList.Theme = null;
         _applyingTheme = true;
-        ThemeDropdown.SelectedIndex = (int)CurrentTheme;
+        ThemeDropdown.SelectedIndex = Array.IndexOf(ThemeOrder, CurrentTheme);
         _applyingTheme = false;
         App.SetTheme(CurrentTheme);
-        UpdateHalloweenBadge();
+        UpdateChristmasBadge();
         ThemeChanged += () =>
         {
             _applyingTheme = true;
-            ThemeDropdown.SelectedIndex = (int)CurrentTheme;
+            ThemeDropdown.SelectedIndex = Array.IndexOf(ThemeOrder, CurrentTheme);
             _applyingTheme = false;
-            UpdateHalloweenBadge();
+            UpdateChristmasBadge();
         };
         DensityDropdown.SelectedIndex = (int)SettingsList.Density;
         App.SetDensity(SettingsList.Density);
@@ -1280,12 +1286,15 @@ public partial class MainWindow : Window
         logView.AddLogEntry(entry);
     }
 
-    // Halloween is the default theme from 20 October to 3 November, unless a theme was picked by hand
-    public static bool IsHalloweenSeason(DateTime day) =>
-        (day.Month == 10 && day.Day >= 20) || (day.Month == 11 && day.Day <= 3);
+    // Christmas is the default theme from 1 December to 6 January, unless a theme was picked by hand
+    public static bool IsChristmasSeason(DateTime day) =>
+        day.Month == 12 || (day.Month == 1 && day.Day <= 6);
+
+    // a season runs into January; it is named after its December
+    private static int ChristmasSeason(DateTime day) => day.Month == 1 ? day.Year - 1 : day.Year;
 
     public static UiTheme CurrentTheme =>
-        SettingsList.Theme ?? (IsHalloweenSeason(DateTime.Today) ? UiTheme.Halloween
+        SettingsList.Theme ?? (IsChristmasSeason(DateTime.Today) ? UiTheme.Christmas
                                : SettingsList.DarkMode ? UiTheme.Dark : UiTheme.Light);
 
     public static event Action? ThemeChanged;
@@ -1295,14 +1304,14 @@ public partial class MainWindow : Window
     {
         App.SetTheme(theme);
         SettingsList.Theme = theme;
-        if (theme != UiTheme.Halloween)
+        if (theme != UiTheme.Christmas)
             SettingsList.DarkMode = theme == UiTheme.Dark;
         SaveEditorSettings();
         ThemeChanged?.Invoke();
     }
 
     // the editors' light/dark switches
-    // (they also fire when a window opens, so the Halloween theme counts as dark and is kept)
+    // (they also fire when a window opens, so the Christmas theme counts as dark and is kept)
     public static void SetCurrentTheme(bool isDarkMode)
     {
         if (isDarkMode != IsDarkModeSet())
@@ -1315,29 +1324,29 @@ public partial class MainWindow : Window
     {
         if (_applyingTheme || ThemeDropdown.SelectedIndex < 0)
             return;
-        SetCurrentTheme((UiTheme)ThemeDropdown.SelectedIndex);
-        UpdateHalloweenBadge();
+        SetCurrentTheme(ThemeOrder[ThemeDropdown.SelectedIndex]);
+        UpdateChristmasBadge();
     }
 
-    private async Task ShowHalloweenGreeting()
+    private async Task ShowChristmasGreeting()
     {
-        if (CurrentTheme != UiTheme.Halloween || !IsHalloweenSeason(DateTime.Today)
-            || SettingsList.HalloweenGreetingHiddenYear == DateTime.Today.Year)
+        if (CurrentTheme != UiTheme.Christmas || !IsChristmasSeason(DateTime.Today)
+            || SettingsList.ChristmasGreetingHiddenSeason == ChristmasSeason(DateTime.Today))
             return;
-        var greeting = new HalloweenWindow();
+        var greeting = new ChristmasWindow();
         await greeting.ShowDialog(this);
-        if (greeting.HideThisYear)
+        if (greeting.HideThisSeason)
         {
-            SettingsList.HalloweenGreetingHiddenYear = DateTime.Today.Year;
+            SettingsList.ChristmasGreetingHiddenSeason = ChristmasSeason(DateTime.Today);
             SaveEditorSettings();
         }
     }
 
-    private void UpdateHalloweenBadge()
+    private void UpdateChristmasBadge()
     {
-        bool halloween = CurrentTheme == UiTheme.Halloween;
-        HalloweenBadge.IsVisible = halloween;
-        AppIcon.IsVisible = !halloween;
+        bool christmas = CurrentTheme == UiTheme.Christmas;
+        ChristmasBadge.IsVisible = christmas;
+        AppIcon.IsVisible = !christmas;
     }
 
     private void DensityDropdown_Changed(object? sender, SelectionChangedEventArgs e)
