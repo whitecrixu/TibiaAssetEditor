@@ -41,6 +41,10 @@ A touch version of the legacy (7.x – 10.x) editor for phones and tablets:
 Windows, Linux and Android share one version number and are published in a
 single release. See [`CHANGELOG.md`](CHANGELOG.md).
 
+- v2.6.7: Christmas theme (default 1 December – 6 January) with a greeting
+  window; Monster Editor *Export pictures…* saves one picture per monster or
+  every position (all directions and frames, GIF animations, a sheet).
+
 ## What's new in v2.5
 
 Every official legacy client (7.10 – 10.99 and 13.10) is recognised by its dat

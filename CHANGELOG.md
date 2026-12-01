@@ -4,7 +4,7 @@ All notable changes to **Tibia MultiTool Editor By WhiteCrixu** (formerly *Tibia
 
 ---
 
-## Unreleased
+## V2.6.7 — Christmas theme, monster picture export
 
 - 🎄 **Christmas theme**: night blue surfaces, berry red accents, snow white
   text and a Christmas tree next to the title. It is the default from
