@@ -86,8 +86,12 @@
                         <MenuItem Header="📤 Export AEC by ID range…" Click="ExportAECRange_Click"
                                   ToolTip.Tip="Export all appearances in a given ID range (e.g. 5000–5100) from the active tab"/>
                         <Separator/>
-                        <MenuItem Header="🖼 Export All Images…" Click="ExportImages_Click"/>
-                        <MenuItem Header="🖼 Batch Export Selected…" Click="BatchExportSelected_Click"/>
+                        <MenuItem Header="🖼 Export Images of This Appearance…" Click="ExportCurrentImages_Click"
+                                  ToolTip.Tip="GIF animations of the selected appearance (outfits: every direction, idle and walking, addons, mounts, plus the per-sprite PNGs)"/>
+                        <MenuItem Header="🖼 Batch Export Selected…" Click="BatchExportSelected_Click"
+                                  ToolTip.Tip="The same images for every appearance listed in the current tab (the search filter applies)"/>
+                        <MenuItem Header="🖼 Export All Images…" Click="ExportImages_Click"
+                                  ToolTip.Tip="Every outfit, item, effect and missile, in outfits/, items/, effects/ and missiles/"/>
                         <MenuItem Header="🎞 Export GIF…" Click="ExportGif_Click"
                                   ToolTip.Tip="Export the selected appearance animation as an animated GIF"/>
                     </MenuItem>

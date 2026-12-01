@@ -179,6 +179,8 @@ public partial class MainWindow : Window
         public UiTheme? Theme { get; set; }
         // season (the December's year) the "Merry Christmas" window was turned off in
         public int ChristmasGreetingHiddenSeason { get; set; }
+        // season the Christmas theme was last made the default for (a theme picked before it is dropped once)
+        public int ChristmasDefaultSeason { get; set; }
         public int LastPresetChoice { get; set; }
         public UiDensity Density { get; set; } = UiDensity.Cozy;
         public ObservableCollection<PresetSettings> Presets { get; set; } = [];
@@ -354,6 +356,15 @@ public partial class MainWindow : Window
 
         if (SettingsList.Theme is { } saved && !Enum.IsDefined(saved))
             SettingsList.Theme = null;
+        // Christmas is the theme for everyone at the start of each season: a theme picked earlier is dropped
+        // once (DarkMode stays, so after 6 January the editor is light or dark as before); a theme picked
+        // during the season is kept
+        if (IsChristmasSeason(DateTime.Today) && SettingsList.ChristmasDefaultSeason != ChristmasSeason(DateTime.Today))
+        {
+            SettingsList.ChristmasDefaultSeason = ChristmasSeason(DateTime.Today);
+            SettingsList.Theme = null;
+            SaveEditorSettings();
+        }
         _applyingTheme = true;
         ThemeDropdown.SelectedIndex = Array.IndexOf(ThemeOrder, CurrentTheme);
         _applyingTheme = false;

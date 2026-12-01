@@ -43,12 +43,32 @@ public static class ImageExporter
         return result;
     }
 
+    // One frame: every layer of the pattern position drawn over the first one (items such as
+    // pickupables or containers with an overlay keep their layers stacked, not one after another).
+    private static SKBitmap ComposeLayers(FrameGroup frameGroup, int layerCount, int x, int y, int z, int frame)
+    {
+        var spriteInfo = frameGroup.SpriteInfo;
+        SKBitmap? composed = null;
+        for (int layer = 0; layer < Math.Max(1, layerCount); ++layer)
+        {
+            int spriteIndex = DatEditor.GetSpriteIndex(frameGroup, layer, x, y, z, frame);
+            var bitmap = StreamToTransparentBitmap(MainWindow.getSpriteStream((int)spriteInfo.SpriteId[spriteIndex]));
+            if (composed == null) { composed = bitmap; continue; }
+            using (bitmap)
+            using (var canvas = new SKCanvas(composed))
+                canvas.DrawBitmap(bitmap, composed.Width - bitmap.Width, composed.Height - bitmap.Height);
+        }
+        return composed!;
+    }
+
     private static int SaveItemAsGIFBasic(string exportPath, Appearance appearance)
     {
         int failed = 0;
-        foreach (var frameGroup in appearance.FrameGroup)
+        for (int group = 0; group < appearance.FrameGroup.Count; ++group)
         {
+            var frameGroup = appearance.FrameGroup[group];
             var spriteInfo = frameGroup.SpriteInfo;
+            string prefix = appearance.FrameGroup.Count > 1 && group > 0 ? $"group{group}_" : "";
             for (int width = 0; width < spriteInfo.PatternWidth; ++width)
             {
                 for (int height = 0; height < spriteInfo.PatternHeight; ++height)
@@ -61,31 +81,97 @@ public static class ImageExporter
                             int frameCount = SafeGetAnimationFrameCount(frameGroup);
                             for (int frame = 0; frame < frameCount; ++frame)
                             {
-                                for (int layers = 0; layers < spriteInfo.Layers; ++layers)
+                                try
                                 {
-                                    try
-                                    {
-                                        int spriteIndex = DatEditor.GetSpriteIndex(frameGroup, layers, width, height, depth, frame);
-                                        var stream = MainWindow.getSpriteStream((int)spriteInfo.SpriteId[spriteIndex]);
-                                        var bitmap = StreamToTransparentBitmap(stream);
-                                        frames.Add((bitmap, 100));
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        failed++;
-                                        MainWindow.Log($"Failed to save image for object {appearance.Id}: {ex.Message}", "Error");
-                                    }
+                                    frames.Add((ComposeLayers(frameGroup, (int)spriteInfo.Layers, width, height, depth, frame),
+                                        SafeGetFrameDuration(frameGroup, frame)));
+                                }
+                                catch (Exception ex)
+                                {
+                                    failed++;
+                                    MainWindow.Log($"Failed to save image for object {appearance.Id}: {ex.Message}", "Error");
                                 }
                             }
 
                             int subTypeIndex = height * (int)spriteInfo.PatternWidth + width;
-                            string fileName = $"{subTypeIndex}{(depth > 0 ? ("_" + depth) : "")}.gif";
+                            string fileName = $"{prefix}{subTypeIndex}{(depth > 0 ? ("_" + depth) : "")}.gif";
                             SaveFramesAsGIF(frames, Path.Combine(exportPath, fileName));
                         }
                         catch (Exception ex)
                         {
                             failed++;
                             MainWindow.Log($"Failed to write GIF for object {appearance.Id}: {ex.Message}", "Error");
+                        }
+                        finally { foreach (var (frame, _) in frames) frame.Dispose(); }
+                    }
+                }
+            }
+        }
+        return failed;
+    }
+
+    /// <summary>
+    /// Exports one appearance of the given category into <c>root/&lt;category&gt;s/</c> (outfits, items, effects,
+    /// missiles), so an item and an outfit with the same id do not share a folder. Returns the failed images.
+    /// </summary>
+    public static int Save(string root, Appearance appearance, string category)
+    {
+        string dir = Path.Combine(root, category + "s");
+        Directory.CreateDirectory(dir);
+        return category switch
+        {
+            "outfit" => SaveOutfitAsImages(dir, appearance),
+            "item" => SaveItemAsGIF(dir, appearance),
+            "effect" => SaveEffectAsGIF(dir, appearance),
+            "missile" => SaveMissileAsGIF(dir, appearance),
+            _ => 0,
+        };
+    }
+
+    private static readonly string[] DirectionNames = ["north", "east", "south", "west"];
+
+    // An animated GIF per frame group (idle / walk), direction, addon and mount, like the items get:
+    // idle_south.gif, walk_south.gif, walk_south_addon1.gif, walk_south_mount1.gif. Layer 1 (the colour
+    // template) is not drawn; the figure keeps its uncoloured base.
+    private static int SaveOutfitAsGIFs(string outfitPath, Appearance appearance)
+    {
+        int failed = 0;
+        var used = new HashSet<string>();
+        for (int group = 0; group < appearance.FrameGroup.Count; ++group)
+        {
+            var frameGroup = appearance.FrameGroup[group];
+            var spriteInfo = frameGroup.SpriteInfo;
+            string name = appearance.FrameGroup.Count == 1 ? "" : frameGroup.FixedFrameGroup switch
+            {
+                FIXED_FRAME_GROUP.OutfitIdle => "idle_",
+                FIXED_FRAME_GROUP.OutfitMoving => "walk_",
+                _ => $"group{group}_",
+            };
+            if (!used.Add(name)) name = $"group{group}_";
+            int frameCount = SafeGetAnimationFrameCount(frameGroup);
+            for (int height = 0; height < spriteInfo.PatternHeight; ++height)
+            {
+                for (int depth = 0; depth < spriteInfo.PatternDepth; ++depth)
+                {
+                    for (int width = 0; width < spriteInfo.PatternWidth; ++width)
+                    {
+                        string dir = spriteInfo.PatternWidth == 4 ? DirectionNames[width] : $"x{width}";
+                        string fileName = $"{name}{dir}{(height > 0 ? $"_addon{height}" : "")}{(depth > 0 ? $"_mount{depth}" : "")}.gif";
+                        List<(SKBitmap, uint)> frames = [];
+                        try
+                        {
+                            for (int frame = 0; frame < frameCount; ++frame)
+                            {
+                                int index = DatEditor.GetSpriteIndex(frameGroup, 0, width, height, depth, frame);
+                                frames.Add((StreamToTransparentBitmap(MainWindow.getSpriteStream((int)spriteInfo.SpriteId[index])),
+                                    SafeGetFrameDuration(frameGroup, frame)));
+                            }
+                            SaveFramesAsGIF(frames, Path.Combine(outfitPath, fileName));
+                        }
+                        catch (Exception ex)
+                        {
+                            failed++;
+                            MainWindow.Log($"Failed to write GIF {fileName} for outfit {appearance.Id}: {ex.Message}", "Error");
                         }
                         finally { foreach (var (frame, _) in frames) frame.Dispose(); }
                     }
@@ -108,8 +194,9 @@ public static class ImageExporter
         Directory.CreateDirectory(outfitPath);
 
         int failed = 0;
-        foreach (var frameGroup in appearance.FrameGroup)
+        for (int group = 0; group < appearance.FrameGroup.Count; ++group)
         {
+            var frameGroup = appearance.FrameGroup[group];
             var spriteInfo = frameGroup.SpriteInfo;
             int frameCount = SafeGetAnimationFrameCount(frameGroup);
             for (int height = 0; height < spriteInfo.PatternHeight; ++height)
@@ -125,7 +212,9 @@ public static class ImageExporter
                                 try
                                 {
                                     int index = DatEditor.GetSpriteIndex(frameGroup, layers, width, height, depth, frames);
-                                    string fileName = $"{frameGroup.Id}_{height + 1}_{depth + 1}_{width + 1}_{frames + 1}{(layers == 1 ? "_template" : "")}.png";
+                                    // group index (0 idle, 1 walking): FrameGroup.Id is unset in the client
+                                    // files, so both groups used to be written to the same 0_* names
+                                    string fileName = $"{group}_{height + 1}_{depth + 1}_{width + 1}_{frames + 1}{(layers == 1 ? "_template" : "")}.png";
 
                                     var stream = MainWindow.getSpriteStream((int)spriteInfo.SpriteId[index]);
                                     using var bitmap = StreamToTransparentBitmap(stream);
@@ -147,7 +236,7 @@ public static class ImageExporter
                 }
             }
         }
-        return failed;
+        return failed + SaveOutfitAsGIFs(outfitPath, appearance);
     }
 
     public static int SaveEffectAsGIF(string exportPath, Appearance appearance)
@@ -155,18 +244,16 @@ public static class ImageExporter
         if (appearance.FrameGroup.Count == 0) return 0;
         List<(SKBitmap, uint)> frames = [];
         var frameGroup = appearance.FrameGroup[0];
-        int layer = 0, depth = 0, height = 0, width = 0;
+        int depth = 0, height = 0, width = 0;
 
         try
         {
-            for (int animationFrame = 0; animationFrame < frameGroup.SpriteInfo.SpriteId.Count; animationFrame++)
-            {
-                int index = DatEditor.GetSpriteIndex(frameGroup, layer, (int)Math.Min(width, frameGroup.SpriteInfo.PatternWidth - 1), height, depth, animationFrame);
-                var stream = MainWindow.getSpriteStream((int)frameGroup.SpriteInfo.SpriteId[index]);
-                uint frameDuration = SafeGetFrameDuration(frameGroup, index);
-                var bitmap = StreamToTransparentBitmap(stream);
-                frames.Add((bitmap, frameDuration));
-            }
+            // one GIF frame per animation phase, all layers stacked (the old loop walked every sprite id,
+            // which repeats the animation once per pattern and plays layers as separate frames)
+            int frameCount = SafeGetAnimationFrameCount(frameGroup);
+            for (int animationFrame = 0; animationFrame < frameCount; animationFrame++)
+                frames.Add((ComposeLayers(frameGroup, (int)frameGroup.SpriteInfo.Layers, width, height, depth, animationFrame),
+                    SafeGetFrameDuration(frameGroup, animationFrame)));
             SaveFramesAsGIF(frames, Path.Combine(exportPath, "" + appearance.Id + ".gif"));
             return 0;
         }

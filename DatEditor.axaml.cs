@@ -806,14 +806,15 @@ namespace Assets_Editor
                     failed = await Task.Run(() =>
                     {
                         int f = 0;
+                        // items/, outfits/, effects/, missiles/: ids repeat between categories
                         foreach (var item in appearances.Object)
-                            f += ImageExporter.SaveItemAsGIF(exportPath, item);
+                            f += ImageExporter.Save(exportPath, item, "item");
                         foreach (var outfit in appearances.Outfit)
-                            f += ImageExporter.SaveOutfitAsImages(exportPath, outfit);
+                            f += ImageExporter.Save(exportPath, outfit, "outfit");
                         foreach (var effect in appearances.Effect)
-                            f += ImageExporter.SaveEffectAsGIF(exportPath, effect);
+                            f += ImageExporter.Save(exportPath, effect, "effect");
                         foreach (var missile in appearances.Missile)
-                            f += ImageExporter.SaveMissileAsGIF(exportPath, missile);
+                            f += ImageExporter.Save(exportPath, missile, "missile");
                         return f;
                     });
                 }
@@ -3839,6 +3840,30 @@ namespace Assets_Editor
 
         #region Batch Import/Export
 
+        private async void ExportCurrentImages_Click(object? sender, RoutedEventArgs e)
+        {
+            if (MainWindow.appearances == null || CurrentObjectAppearance == null)
+            { ErrorManager.ShowInfo("Select an appearance in the list first."); return; }
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select Export Folder" });
+            if (folders.Count == 0) return;
+            string exportPath = folders[0].Path.LocalPath;
+            string category = ObjectMenu.SelectedIndex switch { 0 => "outfit", 1 => "item", 2 => "effect", 3 => "missile", _ => "unknown" };
+            // export what is saved in the list (the lookup), not the unsaved copy in the editor
+            var appearance = GetCurrentLookup().TryGetValue(CurrentObjectAppearance.Id, out var saved) ? saved : CurrentObjectAppearance;
+            try
+            {
+                int failed = await Task.Run(() => ImageExporter.Save(exportPath, appearance, category));
+                string where = Path.Combine(exportPath, category + "s");
+                StatusBar.Text = $"Exported {category} {appearance.Id} → {where}";
+                if (failed > 0) ErrorManager.ShowWarning($"{failed} image(s) of {category} {appearance.Id} could not be exported. See the log.");
+                else ErrorManager.ShowInfo($"Exported {category} {appearance.Id} to:\n{where}");
+            }
+            catch (Exception ex)
+            {
+                ErrorManager.ShowError($"Export failed: {ex.Message}");
+            }
+        }
+
         private async void BatchExportSelected_Click(object? sender, RoutedEventArgs e)
         {
             if (MainWindow.appearances == null) { ErrorManager.ShowError("No appearances loaded."); return; }
@@ -3854,43 +3879,35 @@ namespace Assets_Editor
             var lookup = GetCurrentLookup();
             string category = ObjectMenu.SelectedIndex switch { 0 => "outfit", 1 => "item", 2 => "effect", 3 => "missile", _ => "unknown" };
 
+            // the same pictures as Export All Images (GIF animations, outfits also as per-sprite PNGs),
+            // only for the appearances listed in the current tab (the search filter applies)
+            var appearancesToExport = new List<Appearance>();
+            foreach (var item in items)
+                if (item is ShowList sl && lookup.TryGetValue(sl.Id, out var appearance))
+                    appearancesToExport.Add(appearance);
+
             int exported = 0, failed = 0;
+            StatusBar.Text = $"Exporting {appearancesToExport.Count} {category}(s)…";
             await Task.Run(() =>
             {
-                foreach (var item in items)
+                foreach (var appearance in appearancesToExport)
                 {
-                    if (item is not ShowList sl) continue;
-                    if (!lookup.TryGetValue(sl.Id, out var appearance)) continue;
-
                     try
                     {
-                        string subDir = Path.Combine(exportPath, $"{category}_{appearance.Id}");
-                        Directory.CreateDirectory(subDir);
-
-                        for (int fg = 0; fg < appearance.FrameGroup.Count; fg++)
-                        {
-                            var sprIds = appearance.FrameGroup[fg].SpriteInfo.SpriteId;
-                            for (int s = 0; s < sprIds.Count; s++)
-                            {
-                                var stream = MainWindow.getSpriteStream((int)sprIds[s]);
-                                if (stream == null) continue;
-                                string filePath = Path.Combine(subDir, $"fg{fg}_spr{s}_id{sprIds[s]}.png");
-                                File.WriteAllBytes(filePath, stream.ToArray());
-                            }
-                        }
-                        System.Threading.Interlocked.Increment(ref exported);
+                        if (ImageExporter.Save(exportPath, appearance, category) > 0) failed++;
+                        exported++;
                     }
                     catch (Exception ex)
                     {
-                        System.Threading.Interlocked.Increment(ref failed);
+                        failed++;
                         MainWindow.Log($"Batch export of {category} {appearance.Id} failed: {ex.Message}", "Error");
                     }
                 }
             });
 
             StatusBar.Text = $"Batch export: {exported} appearances → {exportPath}";
-            ErrorManager.ShowInfo($"Exported {exported} appearance(s) to:\n{exportPath}" +
-                (failed > 0 ? $"\n{failed} failed." : ""));
+            ErrorManager.ShowInfo($"Exported {exported} {category}(s) to:\n{Path.Combine(exportPath, category + "s")}" +
+                (failed > 0 ? $"\n{failed} with images that could not be exported (see the log)." : ""));
         }
 
         private async void BatchImportPNGs_Click(object? sender, RoutedEventArgs e)

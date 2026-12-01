@@ -4,6 +4,28 @@ All notable changes to **Tibia MultiTool Editor By WhiteCrixu** (formerly *Tibia
 
 ---
 
+## Unreleased
+
+- 🎄 Christmas is the theme for everyone at the start of the season: a light /
+  dark theme picked earlier is set aside once (after 6 January the editor is
+  light or dark as before); a theme picked during the season is kept.
+- DAT editor (modern clients), *Export* menu:
+  - outfits are exported like items: an animated GIF per frame group, direction,
+    addon and mount (`walk_south.gif`, `idle_north_addon1.gif`,
+    `walk_east_mount1.gif`), next to the per-sprite PNGs;
+  - new *Export Images of This Appearance…* for the selected outfit, item,
+    effect or missile;
+  - *Batch Export Selected…* writes the same pictures for every appearance in
+    the current list (it used to write raw sprites only);
+  - every export goes to `outfits/`, `items/`, `effects/` and `missiles/`, so
+    item 1 and outfit 1 no longer share a folder;
+  - item and effect GIFs stack their layers into one frame (they used to play
+    the layers one after another) and use the frame durations of the dat;
+  - the walking PNGs of an outfit no longer overwrite the idle ones (both
+    frame groups were written as `0_*`; walking is now `1_*`).
+
+---
+
 ## V2.6.7 — Christmas theme, monster picture export
 
 - 🎄 **Christmas theme**: night blue surfaces, berry red accents, snow white
