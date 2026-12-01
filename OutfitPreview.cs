@@ -1,3 +1,4 @@
+using System.IO;
 using Avalonia.Media.Imaging;
 using SkiaSharp;
 using Tibia.Protobuf.Appearances;
@@ -12,9 +13,35 @@ namespace Assets_Editor
         /// elsewhere the first sprite is used.
         /// </summary>
         public static Bitmap? Outfit(Appearance outfit, int head, int body, int legs, int feet) =>
-            LegacyOutfit(outfit, head, body, legs, feet) ?? FirstSprite(outfit);
+            ToBitmap(OutfitPng(outfit, head, body, legs, feet));
 
-        private static Bitmap? LegacyOutfit(Appearance outfit, int head, int body, int legs, int feet)
+        /// <summary>The whole object on legacy clients (items used as a creature's look), else its first sprite.</summary>
+        public static Bitmap? Item(Appearance item) => ToBitmap(ItemPng(item));
+
+        /// <summary>PNG bytes of <see cref="Outfit"/>, or null when the outfit has no picture.</summary>
+        public static byte[]? OutfitPng(Appearance outfit, int head, int body, int legs, int feet) =>
+            LegacyOutfitPng(outfit, head, body, legs, feet) ?? FirstSpritePng(outfit);
+
+        /// <summary>PNG bytes of <see cref="Item"/>, or null when the object has no picture.</summary>
+        public static byte[]? ItemPng(Appearance item)
+        {
+            if (MainWindow.LegacyClient && MainWindow.MainSprStorage != null && item.FrameGroup.Count > 0)
+            {
+                try
+                {
+                    var png = LegacyAppearance.GetObjectImage(item, MainWindow.MainSprStorage, 0, 0, 0, 0, 0, -1).ToArray();
+                    if (png.Length > 0)
+                        return png;
+                }
+                catch
+                {
+                    // fall back to the first sprite
+                }
+            }
+            return FirstSpritePng(item);
+        }
+
+        private static byte[]? LegacyOutfitPng(Appearance outfit, int head, int body, int legs, int feet)
         {
             if (!MainWindow.LegacyClient || MainWindow.MainSprStorage == null || outfit.FrameGroup.Count == 0)
                 return null;
@@ -35,7 +62,7 @@ namespace Assets_Editor
                 }
                 using var image = SKImage.FromBitmap(figure);
                 using var png = image.Encode(SKEncodedImageFormat.Png, 100);
-                return new Bitmap(png.AsStream());
+                return png.ToArray();
             }
             catch
             {
@@ -43,31 +70,28 @@ namespace Assets_Editor
             }
         }
 
-        /// <summary>The whole object on legacy clients (items used as a creature's look), else its first sprite.</summary>
-        public static Bitmap? Item(Appearance item)
-        {
-            if (MainWindow.LegacyClient && MainWindow.MainSprStorage != null && item.FrameGroup.Count > 0)
-            {
-                try
-                {
-                    var png = LegacyAppearance.GetObjectImage(item, MainWindow.MainSprStorage, 0, 0, 0, 0, 0, -1);
-                    if (png.Length > 0)
-                        return new Bitmap(png);
-                }
-                catch
-                {
-                    // fall back to the first sprite
-                }
-            }
-            return FirstSprite(item);
-        }
+        public static Bitmap? FirstSprite(Appearance? a) => ToBitmap(FirstSpritePng(a));
 
-        public static Bitmap? FirstSprite(Appearance? a)
+        private static byte[]? FirstSpritePng(Appearance? a)
         {
             try
             {
                 if (a == null || a.FrameGroup.Count == 0 || a.FrameGroup[0].SpriteInfo.SpriteId.Count == 0) return null;
-                return Utils.MemoryStreamToBitmap(MainWindow.getSpriteStream((int)a.FrameGroup[0].SpriteInfo.SpriteId[0]));
+                var png = MainWindow.getSpriteStream((int)a.FrameGroup[0].SpriteInfo.SpriteId[0])?.ToArray();
+                return png is { Length: > 0 } ? png : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static Bitmap? ToBitmap(byte[]? png)
+        {
+            if (png == null || png.Length == 0) return null;
+            try
+            {
+                return new Bitmap(new MemoryStream(png));
             }
             catch
             {

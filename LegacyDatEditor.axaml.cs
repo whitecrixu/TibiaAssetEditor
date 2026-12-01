@@ -1411,15 +1411,22 @@ namespace Assets_Editor
                     Title = "Export Object Image",
                     DefaultExtension = "png",
                     FileTypeChoices = [new FilePickerFileType("PNG Image") { Patterns = ["*.png"] }],
-                    SuggestedFileName = $"object_{CurrentObjectAppearance.Id}"
+                    SuggestedFileName = $"{(IsOutfitCategory ? "outfit" : "object")}_{CurrentObjectAppearance.Id}"
                 });
 
                 if (file != null)
                 {
-                    var stream = LegacyAppearance.GetObjectImage(CurrentObjectAppearance, MainWindow.MainSprStorage);
-                    stream.Position = 0;
-                    using var fs = await file.OpenWriteAsync();
-                    await stream.CopyToAsync(fs);
+                    // the picture shown in the preview: frame group, direction/pattern, frame and (outfits) layer
+                    byte[] png = LegacyAppearance.GetObjectImage(CurrentObjectAppearance, MainWindow.MainSprStorage,
+                        _viewGroup, ViewPatternX, ViewPatternY, ViewPatternZ, ViewFrame, IsOutfitCategory ? ViewLayer : -1).ToArray();
+                    if (png.Length == 0)
+                    {
+                        ErrorManager.ShowError("This object has no picture to export.");
+                        return;
+                    }
+                    await using var fs = await file.OpenWriteAsync();
+                    if (fs.CanSeek) fs.SetLength(0);   // overwriting a bigger file must not leave its tail behind
+                    await fs.WriteAsync(png);
                     ErrorManager.ShowInfo("Object exported successfully.");
                 }
             }
@@ -1538,10 +1545,10 @@ namespace Assets_Editor
 
                 if (file != null)
                 {
-                    var stream = MainWindow.MainSprStorage.getSpriteStream(selected.Id);
-                    stream.Position = 0;
-                    using var fs = await file.OpenWriteAsync();
-                    await stream.CopyToAsync(fs);
+                    byte[] png = MainWindow.MainSprStorage.getSpriteStream(selected.Id).ToArray();
+                    await using var fs = await file.OpenWriteAsync();
+                    if (fs.CanSeek) fs.SetLength(0);
+                    await fs.WriteAsync(png);
                     ErrorManager.ShowInfo($"Sprite {selected.Id} exported.");
                 }
             }

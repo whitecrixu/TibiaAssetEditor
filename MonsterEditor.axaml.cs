@@ -82,6 +82,62 @@ namespace Assets_Editor
             catch { /* best-effort */ }
         }
 
+        /// <summary>The monster's picture as PNG (the same one the list shows), or null without one in the loaded client.</summary>
+        private byte[]? PicturePng(LuaMonsterData m)
+        {
+            if (m.LookType > 0 && _outfitById.TryGetValue(m.LookType, out var outfit))
+                return OutfitPreview.OutfitPng(outfit, (int)m.LookHead, (int)m.LookBody, (int)m.LookLegs, (int)m.LookFeet);
+            if (m.LookTypeEx > 0 && _itemById.TryGetValue(m.LookTypeEx, out var item))
+                return OutfitPreview.ItemPng(item);
+            return null;
+        }
+
+        internal static string PictureFileName(string name, HashSet<string> used)
+        {
+            var invalid = Path.GetInvalidFileNameChars().Concat(new[] { '/', '\\', ':', '*', '?', '"', '<', '>', '|' }).ToHashSet();
+            string clean = new string((name ?? "").Trim().Select(c => invalid.Contains(c) || char.IsControl(c) ? '_' : c).ToArray()).TrimEnd('.', ' ');
+            if (clean.Length == 0) clean = "monster";
+            string file = clean;
+            for (int n = 2; !used.Add(file.ToLowerInvariant()); n++)
+                file = $"{clean} ({n})";
+            return file + ".png";
+        }
+
+        // Saves the pictures of the monsters in the list (search filter applies) as <name>.png
+        private async void ExportPictures_Click(object? sender, RoutedEventArgs e)
+        {
+            var monsters = _filtered.ToList();
+            if (monsters.Count == 0) { StatusText.Text = "No monsters to export: load a monster folder first."; return; }
+            if (MainWindow.appearances == null || (_outfitById.Count == 0 && _itemById.Count == 0))
+            {
+                StatusText.Text = "Load the client (dat/spr) in the main window first; the pictures come from it.";
+                return;
+            }
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Folder for the monster pictures" });
+            if (folders.Count == 0) return;
+            string dir = folders[0].Path.LocalPath;
+            try
+            {
+                var used = new HashSet<string>();
+                var missing = new List<string>();
+                int saved = 0;
+                foreach (var m in monsters)
+                {
+                    byte[]? png = PicturePng(m);
+                    if (png == null) { missing.Add(m.Name); continue; }
+                    await File.WriteAllBytesAsync(Path.Combine(dir, PictureFileName(m.Name, used)), png);
+                    saved++;
+                }
+                StatusText.Text = $"Saved {saved} pictures to {dir}" + (missing.Count > 0
+                    ? $"; {missing.Count} without a picture in this client: {string.Join(", ", missing.Take(10))}{(missing.Count > 10 ? "…" : "")}"
+                    : "");
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = $"Export failed: {ex.Message}";
+            }
+        }
+
         private void RefreshList()
         {
             string? filter = SearchBox.Text?.Trim();
