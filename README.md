@@ -41,6 +41,9 @@ A touch version of the legacy (7.x – 10.x) editor for phones and tablets:
 Windows, Linux and Android share one version number and are published in a
 single release. See [`CHANGELOG.md`](CHANGELOG.md).
 
+- v2.6.8: DAT editor exports outfits like items (an animated GIF per direction,
+  idle / walking, addon and mount), the selected appearance on its own and each
+  category in its own folder; Christmas theme for everyone this season.
 - v2.6.7: Christmas theme (default 1 December – 6 January) with a greeting
   window; Monster Editor *Export pictures…* saves one picture per monster or
   every position (all directions and frames, GIF animations, a sheet).

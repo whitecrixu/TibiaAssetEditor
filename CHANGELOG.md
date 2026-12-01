@@ -4,7 +4,7 @@ All notable changes to **Tibia MultiTool Editor By WhiteCrixu** (formerly *Tibia
 
 ---
 
-## Unreleased
+## V2.6.8 — Outfit GIF export, Christmas for everyone
 
 - 🎄 Christmas is the theme for everyone at the start of the season: a light /
   dark theme picked earlier is set aside once (after 6 January the editor is
