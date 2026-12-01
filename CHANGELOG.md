@@ -14,10 +14,13 @@ All notable changes to **Tibia MultiTool Editor By WhiteCrixu** (formerly *Tibia
   the Christmas theme is on (can be turned off for the rest of the season).
 - The Halloween theme and its greeting are gone; a saved Halloween choice falls
   back to your light / dark setting.
-- Monster Editor: **Export pictures…** saves the picture of every monster in
-  the list (the search filter applies) as `<name>.png` in a folder you pick —
-  the whole creature in its outfit colours, or the item for item-looking
-  monsters.
+- Monster Editor: **Export pictures…** for every monster in the list (the
+  search filter applies), in its outfit colours (or the item for item-looking
+  monsters):
+  - *One picture per monster*: `<name>.png`;
+  - *All positions*: a `<name>/` folder with every direction and frame of the
+    idle and walking animations (`walk_south_2.png`), an animated GIF per
+    direction (`walk_south.gif`) and `sheet.png` with all of them.
 - DAT editor (legacy clients): *Export PNG* saves the picture shown in the
   preview (frame group, direction, frame, layer) instead of always the first
   one, and overwriting an existing PNG no longer leaves bytes of the old file.

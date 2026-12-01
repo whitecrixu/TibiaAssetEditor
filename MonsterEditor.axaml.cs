@@ -103,9 +103,21 @@ namespace Assets_Editor
             return file + ".png";
         }
 
-        // Saves the pictures of the monsters in the list (search filter applies) as <name>.png
+        /// <summary>Every position of the monster (see <see cref="OutfitPreview.AllPositions"/>), empty without a look in the client.</summary>
+        private Dictionary<string, byte[]> AllPositions(LuaMonsterData m)
+        {
+            if (m.LookType > 0 && _outfitById.TryGetValue(m.LookType, out var outfit))
+                return OutfitPreview.AllPositions(outfit, true, (int)m.LookHead, (int)m.LookBody, (int)m.LookLegs, (int)m.LookFeet);
+            if (m.LookTypeEx > 0 && _itemById.TryGetValue(m.LookTypeEx, out var item))
+                return OutfitPreview.AllPositions(item, false, 0, 0, 0, 0);
+            return new();
+        }
+
+        // Saves the pictures of the monsters in the list (search filter applies): one <name>.png each, or with
+        // "all positions" a <name>/ folder with every direction and frame, GIF animations and a sheet
         private async void ExportPictures_Click(object? sender, RoutedEventArgs e)
         {
+            bool all = (sender as MenuItem)?.Tag as string == "all";
             var monsters = _filtered.ToList();
             if (monsters.Count == 0) { StatusText.Text = "No monsters to export: load a monster folder first."; return; }
             if (MainWindow.appearances == null || (_outfitById.Count == 0 && _itemById.Count == 0))
@@ -121,14 +133,28 @@ namespace Assets_Editor
                 var used = new HashSet<string>();
                 var missing = new List<string>();
                 int saved = 0;
+                int files = 0;
                 foreach (var m in monsters)
                 {
+                    if (all)
+                    {
+                        StatusText.Text = $"Exporting {m.Name} ({saved + missing.Count + 1}/{monsters.Count})…";
+                        var positions = await System.Threading.Tasks.Task.Run(() => AllPositions(m));
+                        if (positions.Count == 0) { missing.Add(m.Name); continue; }
+                        string folder = Path.Combine(dir, Path.GetFileNameWithoutExtension(PictureFileName(m.Name, used)));
+                        Directory.CreateDirectory(folder);
+                        foreach (var (file, bytes) in positions)
+                            await File.WriteAllBytesAsync(Path.Combine(folder, file), bytes);
+                        files += positions.Count;
+                        saved++;
+                        continue;
+                    }
                     byte[]? png = PicturePng(m);
                     if (png == null) { missing.Add(m.Name); continue; }
                     await File.WriteAllBytesAsync(Path.Combine(dir, PictureFileName(m.Name, used)), png);
                     saved++;
                 }
-                StatusText.Text = $"Saved {saved} pictures to {dir}" + (missing.Count > 0
+                StatusText.Text = (all ? $"Saved all positions of {saved} monsters ({files} files)" : $"Saved {saved} pictures") + $" to {dir}" + (missing.Count > 0
                     ? $"; {missing.Count} without a picture in this client: {string.Join(", ", missing.Take(10))}{(missing.Count > 10 ? "…" : "")}"
                     : "");
             }

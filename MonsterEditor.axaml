@@ -26,10 +26,16 @@
                         ToolTip.Tip="Fill Bestiary for non-boss, Bosstiary for rewardBoss=true"
                         Click="AutoFill_Click"/>
                 <Separator Width="1" Margin="4,0"/>
-                <Button Classes="tool" i:Attached.Icon="fa-file-export"
-                        Content="Export pictures…"
-                        ToolTip.Tip="Save the picture of every monster in the list (search filter applies) as &lt;name&gt;.png in a folder"
-                        Click="ExportPictures_Click"/>
+                <Button Classes="tool" i:Attached.Icon="fa-file-export" Content="Export pictures…"
+                        ToolTip.Tip="Save the pictures of the monsters in the list (the search filter applies) to a folder">
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem Header="One picture per monster (&lt;name&gt;.png)" Tag="picture" Click="ExportPictures_Click"/>
+                            <MenuItem Header="All positions (&lt;name&gt;/ folder: every direction and frame, GIF animations, sheet.png)"
+                                      Tag="all" Click="ExportPictures_Click"/>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
                 <Separator Width="1" Margin="4,0"/>
                 <TextBlock x:Name="PathText" VerticalAlignment="Center" Classes="dim"/>
             </StackPanel>
