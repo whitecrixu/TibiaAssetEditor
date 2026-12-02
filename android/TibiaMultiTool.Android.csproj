@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Android build (alpha). It compiles the same file-format code as the desktop editor and the tests
-    (DatStructure, LegacyAppearance, Sprite, OTB, ItemsXml) against the stand-ins in Host.cs, with a
-    single-view UI for phones and tablets. The desktop project excludes this folder.
+    Android build. It compiles the same file-format code as the desktop editor and the tests
+    (DatStructure, LegacyAppearance, Sprite, OTB, ItemsXml, LZMA) against the stand-ins in Host.cs, with a
+    single-view UI for phones and tablets: Tibia.dat / Tibia.spr clients and 11+ assets folders.
+    The desktop project excludes this folder.
 
     Build: dotnet build -c Release -p:AndroidSdkDirectory=~/android-sdk -p:JavaSdkDirectory=<JDK 21>
   -->
@@ -44,6 +45,8 @@
     <PackageReference Include="Google.Protobuf" Version="3.21.4" />
     <PackageReference Include="Grpc.Tools" Version="2.60.0" PrivateAssets="All" />
     <PackageReference Include="System.Text.Encoding.CodePages" Version="9.0.0" />
+    <!-- LZMA sprite sheets of clients 11+ (the same package as the desktop editor) -->
+    <PackageReference Include="SevenZip" Version="19.0.0" />
     <!-- SkiaSharp 3 / HarfBuzzSharp 8 ship 16 KB page aligned Android libraries (Android 15+ devices) -->
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="SkiaSharp.NativeAssets.Android" Version="3.119.4" />
@@ -60,6 +63,7 @@
     <Compile Include="../OTB/*.cs" LinkBase="Shared/OTB" />
     <Compile Include="../ItemsXml.cs" Link="Shared/ItemsXml.cs" />
     <Compile Include="../KnownClients.cs" Link="Shared/KnownClients.cs" />
+    <Compile Include="../LZMA.cs" Link="Shared/LZMA.cs" />
     <EmbeddedResource Include="../Appearances.xml" Link="Appearances.xml" LogicalName="Appearances.xml" />
   </ItemGroup>
 </Project>

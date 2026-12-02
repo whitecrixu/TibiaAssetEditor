@@ -34,7 +34,9 @@ public partial class HomePage : UserControl, IPage
         _clientFolder = await OpenBookmark(Workspace.Settings.ClientBookmark);
         _serverFolder = await OpenBookmark(Workspace.Settings.ServerBookmark);
 
-        // files from the last session (or copied into the workspace over USB / adb)
+        // files from the last session (or copied into the workspace over USB / adb); modern clients read their
+        // sprite sheets from the picked folder
+        await Workspace.SetSheetFolder(_clientFolder);
         if (Workspace.HasClientFiles)
             await LoadClient();
         if (Workspace.HasServerFiles)
@@ -68,12 +70,11 @@ public partial class HomePage : UserControl, IPage
         if (Workspace.ClientLoaded)
         {
             var t = Workspace.Things!;
-            ClientStatus.Text = $"{t.Object.Count:N0} items · {t.Outfit.Count:N0} outfits · {t.Effect.Count:N0} effects · {t.Missile.Count:N0} missiles · {Workspace.Sprites!.SpriteCount:N0} sprites" +
-                                $"\n{(Workspace.Client != null ? "Tibia " + Workspace.Client.Name + " · " : "")}signature 0x{Workspace.DatSignature:X8} · {Workspace.Version?.Name}" +
-                                $"{(MainWindow.Preset.Extended ? " · extended" : "")}{(MainWindow.Preset.FrameDurations ? " · frame durations" : "")}{(MainWindow.Preset.FrameGroups ? " · frame groups" : "")}";
+            ClientStatus.Text = $"{t.Object.Count:N0} items · {t.Outfit.Count:N0} outfits · {t.Effect.Count:N0} effects · {t.Missile.Count:N0} missiles · {Workspace.SpriteCount:N0} sprites" +
+                                $"\n{Workspace.ClientDescription}";
         }
         else
-            ClientStatus.Text = "Not loaded. Choose the folder with Tibia.dat, Tibia.spr and Tibia.otfi (or the client folder that contains data/things/860).";
+            ClientStatus.Text = "Not loaded. Choose the client folder: Tibia.dat / Tibia.spr (7.10 – 10.99, e.g. data/things/860) or the assets folder with catalog-content.json (11 and newer).";
 
         ClientFolder.Text = "Folder: " + Workspace.Settings.ClientFolderName + (_clientFolder == null && Workspace.Settings.ClientFolderName != null ? " (no access, choose it again to save there)" : "");
         ClientFolder.IsVisible = Workspace.Settings.ClientFolderName != null;
@@ -99,21 +100,19 @@ public partial class HomePage : UserControl, IPage
     private async Task LoadClient()
     {
         var progress = new Progress<int>(p => MainView.Current.ReportBusy(p, "Reading sprite table"));
-        await MainView.Current.RunBusy("Loading Tibia.dat / Tibia.spr…", () => Task.Run(() => Workspace.LoadClient(progress)));
+        Exception? error = await MainView.Current.RunBusy("Loading Tibia.dat / Tibia.spr…", () => Task.Run(() => Workspace.LoadClient(progress)));
+        if (error != null)
+            MainView.Notify("The client could not be loaded: " + error.Message);
     }
 
     private async Task LoadServer()
     {
-        await MainView.Current.RunBusy("Loading items.otb / items.xml…", () => Task.Run(Workspace.LoadServer));
+        Exception? error = await MainView.Current.RunBusy("Loading items.otb / items.xml…", () => Task.Run(Workspace.LoadServer));
+        if (error != null)
+            MainView.Notify("The server files could not be loaded: " + error.Message);
     }
 
-    private bool ConfirmDiscard()
-    {
-        if (!Workspace.HasChanges)
-            return true;
-        AppLog.Add("Save or discard your changes first: there are unsaved changes.");
-        return false;
-    }
+    private static Task<bool> ConfirmDiscard(string action) => MainView.Current.ResolveChanges(action);
 
     private async Task<IStorageFolder?> PickFolder(string title)
     {
@@ -125,18 +124,19 @@ public partial class HomePage : UserControl, IPage
 
     private async void ChooseClient_Click(object? sender, RoutedEventArgs e)
     {
-        if (!ConfirmDiscard())
+        if (!await ConfirmDiscard("Choose another client folder?"))
             return;
-        IStorageFolder? picked = await PickFolder("Folder with Tibia.dat and Tibia.spr");
+        IStorageFolder? picked = await PickFolder("Client folder (Tibia.dat or catalog-content.json)");
         if (picked == null)
             return;
 
-        MainView.Current.ShowBusy("Looking for Tibia.dat…");
-        IStorageFolder? folder = await Workspace.FindFolderWith(picked, "Tibia.dat");
+        MainView.Current.ShowBusy("Looking for the client files…");
+        IStorageFolder? folder = await Workspace.FindFolderWith(picked, ModernAssets.CatalogFile)
+                                 ?? await Workspace.FindFolderWith(picked, "Tibia.dat");
         MainView.Current.HideBusy();
         if (folder == null)
         {
-            AppLog.Add($"No Tibia.dat in {picked.Name} or its subfolders.");
+            MainView.Notify($"No Tibia.dat or {ModernAssets.CatalogFile} in {picked.Name} or its subfolders.");
             return;
         }
 
@@ -152,7 +152,7 @@ public partial class HomePage : UserControl, IPage
 
     private async void ReloadClient_Click(object? sender, RoutedEventArgs e)
     {
-        if (_clientFolder == null || !ConfirmDiscard())
+        if (_clientFolder == null || !await ConfirmDiscard("Reload the client files?"))
             return;
         await ImportClient(_clientFolder);
         Refresh();
@@ -161,19 +161,30 @@ public partial class HomePage : UserControl, IPage
     private async Task ImportClient(IStorageFolder folder)
     {
         var progress = new Progress<(string file, int percent)>(p => MainView.Current.ReportBusy(p.percent, "Copying " + p.file));
-        Exception? error = await MainView.Current.RunBusy("Copying the client files…",
-            () => Workspace.CopyIn(folder, Workspace.ClientDir, Workspace.ClientFiles, progress));
+        string[] names = [];
+        Exception? error = await MainView.Current.RunBusy("Copying the client files…", async () =>
+        {
+            names = await Workspace.ClientFilesIn(folder);
+            await Workspace.CopyIn(folder, Workspace.ClientDir, names, progress);
+            Workspace.RemoveOtherClientFiles(names);
+        });
         if (error != null)
         {
-            AppLog.Add("Copy failed: " + error.Message);
+            MainView.Notify("Copy failed: " + error.Message);
             return;
         }
+        MainView.Current.ShowBusy("Reading the client folder…");
+        await Workspace.SetSheetFolder(folder);
+        MainView.Current.HideBusy();
         await LoadClient();
+        MainView.Current.PopToHome();
+        if (Workspace.ClientLoaded)
+            MainView.Notify($"Client loaded: {Workspace.Things!.Object.Count:N0} items, {Workspace.Things.Outfit.Count:N0} outfits.");
     }
 
     private async void ChooseServer_Click(object? sender, RoutedEventArgs e)
     {
-        if (!ConfirmDiscard())
+        if (!await ConfirmDiscard("Choose another server folder?"))
             return;
         IStorageFolder? picked = await PickFolder("Folder with items.otb and items.xml");
         if (picked == null)
@@ -185,7 +196,7 @@ public partial class HomePage : UserControl, IPage
         MainView.Current.HideBusy();
         if (folder == null)
         {
-            AppLog.Add($"No items.otb or items.xml in {picked.Name} or its subfolders.");
+            MainView.Notify($"No items.otb or items.xml in {picked.Name} or its subfolders.");
             return;
         }
 
@@ -199,7 +210,7 @@ public partial class HomePage : UserControl, IPage
 
     private async void ReloadServer_Click(object? sender, RoutedEventArgs e)
     {
-        if (_serverFolder == null || !ConfirmDiscard())
+        if (_serverFolder == null || !await ConfirmDiscard("Reload the server files?"))
             return;
         await ImportServer(_serverFolder);
         Refresh();
@@ -211,10 +222,13 @@ public partial class HomePage : UserControl, IPage
             () => Workspace.CopyIn(folder, Workspace.ServerDir, Workspace.ServerFiles, null));
         if (error != null)
         {
-            AppLog.Add("Copy failed: " + error.Message);
+            MainView.Notify("Copy failed: " + error.Message);
             return;
         }
         await LoadServer();
+        MainView.Current.PopToHome();
+        if (Workspace.ServerLoaded)
+            MainView.Notify($"Server loaded: {Workspace.OtbItems?.Count ?? 0:N0} items.otb entries, {ItemsXml.Items.Count:N0} items.xml entries.");
     }
 
     private static async Task<string> DisplayName(IStorageFolder folder)
@@ -232,41 +246,64 @@ public partial class HomePage : UserControl, IPage
 
     private void Browse_Click(object? sender, RoutedEventArgs e)
     {
-        MainView.Current.Push(new ThingsPage(), "Things", Workspace.Version?.Name);
+        MainView.Current.Push(new ThingsPage(), "Things", Workspace.Modern ? "Tibia 11+ assets" : Workspace.Version?.Name);
     }
 
     // ---- save ----
 
-    private async void Save_Click(object? sender, RoutedEventArgs e)
-    {
-        List<(string dir, string name)> written = new();
-        Exception? error = await MainView.Current.RunBusy("Saving…", () => Task.Run(() => written = Workspace.SaveLocal()));
-        if (error != null)
-        {
-            AppLog.Add("Save failed, nothing was copied to your folders: " + error.Message);
-            Refresh();
-            return;
-        }
+    private async void Save_Click(object? sender, RoutedEventArgs e) => await SaveAll();
 
-        foreach (var group in written.GroupBy(w => w.dir))
+    private bool _saving;
+
+    /// <summary>
+    /// Writes the changed files into the workspace, then into the chosen folders. True when everything reached
+    /// the folders; the result is shown as a message either way.
+    /// </summary>
+    public async Task<bool> SaveAll()
+    {
+        if (_saving || !Workspace.HasChanges)
+            return !Workspace.HasChanges;
+        _saving = true;
+        try
         {
-            bool client = group.Key == Workspace.ClientDir;
-            IStorageFolder? target = client ? _clientFolder : _serverFolder;
-            string names = string.Join(", ", group.Select(g => g.name));
-            if (target == null)
+            List<(string dir, string name)> written = new();
+            Exception? error = await MainView.Current.RunBusy("Saving…", () => Task.Run(() => written = Workspace.SaveLocal()));
+            if (error != null)
             {
-                AppLog.Add($"Saved {names} in the app workspace only: choose the {(client ? "client" : "server")} folder again to write it there.");
-                continue;
+                MainView.Notify("Save failed, nothing was copied to your folders: " + error.Message);
+                return false;
             }
 
-            Exception? copyError = await MainView.Current.RunBusy($"Writing {names}…",
-                () => Workspace.CopyOut(target, group.Key, group.Select(g => g.name)));
-            AppLog.Add(copyError == null
-                ? $"Saved {names} to {target.Name} (previous version kept as -bak)."
-                : $"Saved {names} in the app workspace, but writing to {target.Name} failed: {copyError.Message}");
-        }
+            var done = new List<string>();
+            var problems = new List<string>();
+            foreach (var group in written.GroupBy(w => w.dir))
+            {
+                bool client = group.Key == Workspace.ClientDir;
+                IStorageFolder? target = client ? _clientFolder : _serverFolder;
+                string names = string.Join(", ", group.Select(g => g.name));
+                if (target == null)
+                {
+                    problems.Add($"{names} is saved in the app only: choose the {(client ? "client" : "server")} folder again to write it there.");
+                    continue;
+                }
 
-        Refresh();
+                Exception? copyError = await MainView.Current.RunBusy($"Writing {names}…",
+                    () => Workspace.CopyOut(target, group.Key, group.Select(g => g.name)));
+                if (copyError == null)
+                    done.Add($"{names} to {target.Name}");
+                else
+                    problems.Add($"{names} is saved in the app, but writing to {target.Name} failed: {copyError.Message}");
+            }
+
+            MainView.Notify(string.Join("\n", (done.Count > 0 ? new[] { "Saved " + string.Join("; ", done) + " (previous version kept as -bak)." } : [])
+                .Concat(problems)));
+            return problems.Count == 0;
+        }
+        finally
+        {
+            _saving = false;
+            Refresh();
+        }
     }
 
     // ---- updates ----
@@ -277,7 +314,7 @@ public partial class HomePage : UserControl, IPage
         if (release == null)
         {
             if (manual)
-                AppLog.Add($"No newer Android version than {UpdateCheck.CurrentVersionText} on GitHub.");
+                MainView.Notify($"You have the newest version ({UpdateCheck.CurrentVersionText}).");
             return;
         }
         if (!manual && release.Tag == Workspace.Settings.SkippedUpdate)

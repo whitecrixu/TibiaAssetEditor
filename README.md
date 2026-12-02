@@ -25,14 +25,22 @@ itself; on Android the APK is opened in the browser and installed by the system.
 
 ## Android app (in testing)
 
-A touch version of the legacy (7.x – 10.x) editor for phones and tablets:
+A touch version of the editor for phones and tablets, for Tibia 7.10 – 10.99
+clients (`Tibia.dat` / `Tibia.spr`) and 11+ clients (assets folder with
+`catalog-content.json`):
 
-- Choose the client folder (`Tibia.dat`, `Tibia.spr`, `Tibia.otfi`) and the
-  server folder (`items.otb`, `items.xml`); the app works on a copy and
-  writes changes back with a `-bak` of every file it replaces.
+- Choose the client folder and the server folder (`items.otb`, `items.xml`);
+  the app works on a copy and writes changes back with a `-bak` of every file
+  it replaces. 11+ clients: only the catalog and the appearances file are
+  copied, the sprite sheets are read from the chosen folder when needed, and
+  the appearances keep their file name on save (like *Compile to Assets*).
 - Browse items, outfits, effects and missiles with previews; search by id,
   id range or name.
-- Edit dat flags, `items.otb` flags and the main `items.xml` attributes.
+- Play animations, turn outfits in four directions, switch idle / walking,
+  save the shown picture or every frame as PNG.
+- Edit dat flags, `items.otb` flags and the main `items.xml` attributes; a
+  Save button at the top shows up with unsaved changes, and leaving or
+  choosing another folder asks to save or discard them.
 - Same file-format code as the desktop editor: client detection by signature,
   byte-identical round trips of unchanged files.
 

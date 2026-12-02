@@ -3,10 +3,10 @@
              x:Class="Assets_Editor.MainView"
              Background="{DynamicResource SemiColorBackground0}">
     <Grid RowDefinitions="Auto,*">
-        <!-- app bar: back, title, page action -->
+        <!-- app bar: back, title, page action, save (while there are unsaved changes) -->
         <Border Grid.Row="0" Background="{DynamicResource SemiColorBackground1}"
                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="0,0,0,1" Padding="8,6">
-            <Grid ColumnDefinitions="Auto,*,Auto">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                 <Button x:Name="BackButton" Grid.Column="0" Content="‹ Back" Theme="{DynamicResource BorderlessButton}"
                         IsVisible="False" Click="Back_Click" Margin="0,0,8,0" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
@@ -14,9 +14,19 @@
                     <TextBlock x:Name="SubtitleText" Classes="muted" IsVisible="False" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                 </StackPanel>
                 <ContentControl x:Name="ActionHost" Grid.Column="2" VerticalAlignment="Center" />
+                <Button x:Name="SaveButton" Grid.Column="3" Classes="Primary" Theme="{DynamicResource SolidButton}"
+                        Content="Save" IsVisible="False" Click="Save_Click" Margin="8,0,0,0" VerticalAlignment="Center" />
             </Grid>
         </Border>
         <ContentControl x:Name="PageHost" Grid.Row="1" />
+
+        <!-- short messages: saved, errors, hints -->
+        <Border x:Name="Toast" Grid.Row="1" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Margin="16,0,16,24" Padding="16,12" CornerRadius="10" MaxWidth="560"
+                Background="{DynamicResource SemiColorBackground3}" BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                PointerPressed="Toast_PointerPressed">
+            <TextBlock x:Name="ToastText" TextWrapping="Wrap" Foreground="{DynamicResource SemiColorText0}" />
+        </Border>
 
         <!-- busy overlay for imports and saves -->
         <Border x:Name="BusyOverlay" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" Background="#99000000">
@@ -25,6 +35,17 @@
                     <TextBlock x:Name="BusyText" Classes="title" TextWrapping="Wrap" />
                     <ProgressBar x:Name="BusyProgress" Minimum="0" Maximum="100" Height="6" />
                     <TextBlock x:Name="BusyDetail" Classes="muted" />
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- questions (unsaved changes) -->
+        <Border x:Name="AskOverlay" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" Background="#99000000">
+            <Border Classes="card" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="280" MaxWidth="480" Margin="24">
+                <StackPanel Spacing="10">
+                    <TextBlock x:Name="AskTitle" Classes="title" TextWrapping="Wrap" />
+                    <TextBlock x:Name="AskText" Classes="muted" />
+                    <StackPanel x:Name="AskButtons" Spacing="8" Margin="0,6,0,0" />
                 </StackPanel>
             </Border>
         </Border>

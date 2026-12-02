@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
+using Google.Protobuf;
 using Tibia.Protobuf.Appearances;
 using static Assets_Editor.OTB;
 
@@ -36,12 +37,134 @@ public static class Workspace
     private static OTBReader? _otbHeader;
     private static Dictionary<ushort, ServerItem> _byClientId = new();
 
-    public static bool DatDirty { get; set; }
-    public static bool OtbDirty { get; set; }
-    public static bool XmlDirty { get; set; }
+    private static bool _datDirty, _otbDirty, _xmlDirty;
+    public static bool DatDirty { get => _datDirty; set => SetDirty(ref _datDirty, value); }
+    public static bool OtbDirty { get => _otbDirty; set => SetDirty(ref _otbDirty, value); }
+    public static bool XmlDirty { get => _xmlDirty; set => SetDirty(ref _xmlDirty, value); }
     public static bool HasChanges => DatDirty || OtbDirty || XmlDirty;
 
-    public static bool ClientLoaded => Things != null && Sprites != null;
+    /// <summary>Raised (on any thread) when a file becomes changed or saved; the app bar shows "Save" from it.</summary>
+    public static event Action? ChangesChanged;
+
+    private static void SetDirty(ref bool field, bool value)
+    {
+        if (field == value) return;
+        field = value;
+        ChangesChanged?.Invoke();
+    }
+
+    /// <summary>The names of the changed files, for messages.</summary>
+    public static string ChangedFiles => string.Join(", ", new[] { DatDirty ? "Tibia.dat" : null, OtbDirty ? "items.otb" : null, XmlDirty ? "items.xml" : null }
+        .Where(n => n != null));
+
+    /// <summary>Drops unsaved edits: the changed files are read again from the workspace (the last saved state).</summary>
+    public static void Discard()
+    {
+        if (DatDirty && HasClientFiles) LoadClient();
+        if ((OtbDirty || XmlDirty) && HasServerFiles) LoadServer();
+        DatDirty = OtbDirty = XmlDirty = false;
+    }
+
+    public static bool ClientLoaded => Things != null && (Modern || Sprites != null);
+
+    // ---- clients 11+ (catalog-content.json, appearances-*.dat, sprite sheets) ----
+
+    /// <summary>The loaded client is a modern one (assets folder) instead of Tibia.dat / Tibia.spr.</summary>
+    public static bool Modern { get; private set; }
+    /// <summary>File name of the modern appearances (kept on save, like the desktop "Compile to Assets").</summary>
+    public static string? AppearancesFile { get; private set; }
+    private static Dictionary<string, IStorageFile> _sheetFiles = new(StringComparer.OrdinalIgnoreCase);
+
+    public static bool HasModernFiles => File.Exists(Path.Combine(ClientDir, ModernAssets.CatalogFile));
+
+    /// <summary>What the client card says about the loaded client.</summary>
+    public static string ClientDescription => Modern
+        ? $"Tibia 11+ assets · {AppearancesFile}" + (ModernAssets.CanReadSheets ? "" : " · sprite sheets not reachable: choose the client folder again to see pictures")
+        : $"{(Client != null ? "Tibia " + Client.Name + " · " : "")}signature 0x{DatSignature:X8} · {Version?.Name}" +
+          $"{(MainWindow.Preset.Extended ? " · extended" : "")}{(MainWindow.Preset.FrameDurations ? " · frame durations" : "")}{(MainWindow.Preset.FrameGroups ? " · frame groups" : "")}";
+
+    public static long SpriteCount => Modern ? ModernAssets.SpriteCount : Sprites?.SpriteCount ?? 0;
+
+    /// <summary>
+    /// Reads the sprite sheets from the picked assets folder (an index of its files is built once), or from the
+    /// workspace when they were copied there.
+    /// </summary>
+    public static async Task SetSheetFolder(IStorageFolder? folder)
+    {
+        var files = new Dictionary<string, IStorageFile>(StringComparer.OrdinalIgnoreCase);
+        if (folder != null)
+        {
+            try
+            {
+                await foreach (IStorageItem item in folder.GetItemsAsync())
+                    if (item is IStorageFile file && file.Name.EndsWith(".lzma", StringComparison.OrdinalIgnoreCase))
+                        files[file.Name] = file;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Add("The client folder cannot be read: " + ex.Message);
+            }
+        }
+        _sheetFiles = files;
+        ModernAssets.SetOpener(files.Count > 0 || Directory.EnumerateFiles(ClientDir, "*.lzma").Any() ? OpenSheet : null);
+    }
+
+    private static Stream? OpenSheet(string name)
+    {
+        string local = Path.Combine(ClientDir, name);
+        if (File.Exists(local))
+            return File.OpenRead(local);
+        return _sheetFiles.TryGetValue(name, out IStorageFile? file) ? file.OpenReadAsync().GetAwaiter().GetResult() : null;
+    }
+
+    /// <summary>The client files to copy from a picked folder: Tibia.dat/.spr/.otfi, or the catalog and the appearances.</summary>
+    public static async Task<string[]> ClientFilesIn(IStorageFolder folder)
+    {
+        var found = await FilesIn(folder, [ModernAssets.CatalogFile]);
+        if (!found.TryGetValue(ModernAssets.CatalogFile, out IStorageFile? catalog))
+            return ClientFiles;
+        await using Stream json = await catalog.OpenReadAsync();
+        return [ModernAssets.CatalogFile, ModernAssets.AppearancesFile(ModernAssets.ReadCatalog(json))];
+    }
+
+    /// <summary>
+    /// After another client was copied in: removes the app's copies of the previous client's files (the workspace is
+    /// the app's own folder; the picked folders are never touched).
+    /// </summary>
+    public static void RemoveOtherClientFiles(IEnumerable<string> keep)
+    {
+        var kept = new HashSet<string>(keep.SelectMany(n => new[] { n, n + "-bak" }), StringComparer.OrdinalIgnoreCase);
+        foreach (string file in Directory.EnumerateFiles(ClientDir))
+            if (!kept.Contains(Path.GetFileName(file)) && !file.EndsWith(".lzma", StringComparison.OrdinalIgnoreCase))
+                File.Delete(file);
+    }
+
+    // ---- pictures, the same for both kinds of client ----
+
+    /// <summary>Animation frames of a frame group.</summary>
+    public static int Frames(SpriteInfo? info) => Modern ? ModernAssets.Frames(info) : (int)Math.Max(1, info?.PatternFrames ?? 1);
+
+    /// <summary>Directions (outfits) or variants of a frame group: pattern x of legacy dats, pattern width of modern ones.</summary>
+    public static int PatternX(SpriteInfo? info) => (int)Math.Max(1, (Modern ? info?.PatternWidth : info?.PatternX) ?? 1);
+
+    /// <summary>One position as PNG bytes (empty when it has no sprites). Outfits leave out their colour mask.</summary>
+    public static byte[] RenderPng(Appearance appearance, APPEARANCE_TYPE kind, int group, int patternX, int frame)
+    {
+        bool outfit = kind == APPEARANCE_TYPE.AppearanceOutfit;
+        try
+        {
+            if (Modern)
+                return ModernAssets.RenderPng(appearance, outfit, group, patternX, frame);
+            if (Sprites == null)
+                return [];
+            using MemoryStream png = LegacyAppearance.GetObjectImage(appearance, Sprites, group, patternX, 0, 0, frame, outfit ? 0 : -1);
+            return png.ToArray();
+        }
+        catch
+        {
+            return [];
+        }
+    }
     public static bool ServerLoaded => OtbItems != null || ItemsXml.IsLoaded;
 
     // ---- settings: the picked folders, kept as storage bookmarks -------------------------------------------
@@ -86,11 +209,16 @@ public static class Workspace
 
     // ---- loading ----------------------------------------------------------------------------------------
 
-    public static bool HasClientFiles => File.Exists(Path.Combine(ClientDir, "Tibia.dat")) && File.Exists(Path.Combine(ClientDir, "Tibia.spr"));
+    public static bool HasClientFiles => HasModernFiles || (File.Exists(Path.Combine(ClientDir, "Tibia.dat")) && File.Exists(Path.Combine(ClientDir, "Tibia.spr")));
     public static bool HasServerFiles => ServerFiles.Any(f => File.Exists(Path.Combine(ServerDir, f)));
 
     public static void LoadClient(IProgress<int>? progress = null)
     {
+        if (HasModernFiles)
+        {
+            LoadModernClient();
+            return;
+        }
         string dat = Path.Combine(ClientDir, "Tibia.dat");
         string spr = Path.Combine(ClientDir, "Tibia.spr");
         string otfi = Path.Combine(ClientDir, "Tibia.otfi");
@@ -116,6 +244,8 @@ public static class Workspace
         storage.LoadSprites(preset.Extended);
 
         Sprites?.CloseFile();
+        Modern = false;
+        AppearancesFile = null;
         Things = legacy.Appearances;
         DatSignature = legacy.Signature;
         Client = client;
@@ -125,6 +255,32 @@ public static class Workspace
         MainWindow.MainSprStorage = storage;
         DatDirty = false;
         AppLog.Add($"Client loaded: {Things.Object.Count} items, {Things.Outfit.Count} outfits, {Things.Effect.Count} effects, {Things.Missile.Count} missiles, {storage.SpriteCount} sprites.");
+    }
+
+    private static void LoadModernClient()
+    {
+        List<ModernAssets.Entry> catalog;
+        using (var json = File.OpenRead(Path.Combine(ClientDir, ModernAssets.CatalogFile)))
+            catalog = ModernAssets.ReadCatalog(json);
+        string file = ModernAssets.AppearancesFile(catalog);
+        string path = Path.Combine(ClientDir, file);
+        if (!File.Exists(path))
+            throw new FileNotFoundException($"{file} (named in {ModernAssets.CatalogFile}) is missing.");
+        Appearances things;
+        using (var stream = File.OpenRead(path))
+            things = Appearances.Parser.ParseFrom(stream);
+
+        Sprites?.CloseFile();
+        Sprites = null;
+        ModernAssets.Use(catalog);
+        Things = things;
+        Modern = true;
+        AppearancesFile = file;
+        Client = null;
+        Version = null;
+        DatSignature = 0;
+        DatDirty = false;
+        AppLog.Add($"Client loaded (Tibia 11+ assets, {file}): {Things.Object.Count} items, {Things.Outfit.Count} outfits, {Things.Effect.Count} effects, {Things.Missile.Count} missiles, {ModernAssets.SpriteCount} sprites.");
     }
 
     /// <summary>
@@ -244,7 +400,7 @@ public static class Workspace
             return null;
 
         // likely places first: data/things/<version>, data/items
-        subfolders = subfolders.OrderBy(f => f.Name is "data" or "things" or "items" or "860" ? 0 : 1).ToList();
+        subfolders = subfolders.OrderBy(f => f.Name is "assets" or "data" or "things" or "items" or "860" ? 0 : 1).ToList();
         foreach (IStorageFolder sub in subfolders)
         {
             IStorageFolder? found = await FindFolderWith(sub, requiredFile, depth - 1);
@@ -304,6 +460,25 @@ public static class Workspace
     public static List<(string dir, string name)> SaveLocal()
     {
         var written = new List<(string, string)>();
+
+        if (DatDirty && Things != null && Modern && AppearancesFile != null)
+        {
+            // like the desktop "Compile to Assets": the appearances keep their file name, the catalog is untouched
+            string path = Path.Combine(ClientDir, AppearancesFile);
+            KeepLocalBackup(path);
+            string temp = path + ".tmp";
+            using (var output = File.Create(temp))
+                Things.WriteTo(output);
+            Appearances check;
+            using (var input = File.OpenRead(temp))
+                check = Appearances.Parser.ParseFrom(input);
+            if (check.Object.Count != Things.Object.Count || check.Outfit.Count != Things.Outfit.Count
+                || check.Effect.Count != Things.Effect.Count || check.Missile.Count != Things.Missile.Count)
+                throw new IOException($"{AppearancesFile} verification failed.");
+            File.Move(temp, path, overwrite: true);
+            DatDirty = false;
+            written.Add((ClientDir, AppearancesFile));
+        }
 
         if (DatDirty && Things != null)
         {

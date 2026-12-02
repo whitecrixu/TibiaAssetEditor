@@ -22,9 +22,16 @@ namespace Assets_Editor
 
         public static SKBitmap DecompressFileLZMA(string file)
         {
+            using FileStream stream = File.OpenRead(file);
+            return DecompressLZMA(stream);
+        }
+
+        /// <summary>A Tibia sprite sheet (.bmp.lzma) from a seekable stream with a known length.</summary>
+        public static SKBitmap DecompressLZMA(Stream stream)
+        {
             using MemoryStream spriteBuffer = new MemoryStream();
             Decoder decoder = new Decoder();
-            using BinaryReader reader = new BinaryReader(File.OpenRead(file));
+            using BinaryReader reader = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
 
             while (reader.ReadByte() == 0) { }
             reader.ReadUInt32();

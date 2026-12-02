@@ -21,15 +21,18 @@ public sealed class ThingRow : INotifyPropertyChanged
     private static readonly SemaphoreSlim RenderSlots = new(3);
 
     public Appearance Appearance { get; }
+    /// <summary>The list the thing lives in (modern dat files leave the appearance's own type unset).</summary>
+    public APPEARANCE_TYPE Kind { get; }
     public string Title { get; private set; }
     public string Detail { get; private set; }
 
     private Bitmap? _image;
     private bool _requested;
 
-    public ThingRow(Appearance appearance)
+    public ThingRow(Appearance appearance, APPEARANCE_TYPE kind)
     {
         Appearance = appearance;
+        Kind = kind;
         Title = Detail = "";
         UpdateText();
     }
@@ -37,13 +40,16 @@ public sealed class ThingRow : INotifyPropertyChanged
     public void UpdateText()
     {
         uint id = Appearance.Id;
-        bool item = Appearance.AppearanceType == APPEARANCE_TYPE.AppearanceObject;
+        bool item = Kind == APPEARANCE_TYPE.AppearanceObject;
         string? name = item ? Workspace.ItemName(id) : null;
         Title = name != null ? $"{id} · {name}" : id.ToString();
 
         var info = Appearance.FrameGroup.Count > 0 ? Appearance.FrameGroup[0].SpriteInfo : null;
-        string size = info != null ? $"{info.PatternWidth}×{info.PatternHeight}" : "empty";
-        string frames = info != null && info.PatternFrames > 1 ? $" · {info.PatternFrames} frames" : "";
+        // legacy: size in tiles; modern sprites have their size in the sheet, so the patterns are shown
+        string size = info == null ? "empty" : Workspace.Modern ? $"{info.PatternWidth}×{info.PatternHeight}×{info.PatternDepth} patterns" : $"{info.PatternWidth}×{info.PatternHeight}";
+        // the longest animation of all frame groups (outfits stand in one frame and walk in several)
+        int most = Appearance.FrameGroup.Count == 0 ? 0 : Appearance.FrameGroup.Max(g => Workspace.Frames(g.SpriteInfo));
+        string frames = most > 1 ? $" · {most} frames" : "";
         string server = item && Workspace.ServerItemFor(id) is { } s ? $" · {s.Type}" + (s.ServerId != id ? $" sid {s.ServerId}" : "") : "";
         Detail = size + frames + server;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
@@ -74,7 +80,7 @@ public sealed class ThingRow : INotifyPropertyChanged
         await RenderSlots.WaitAsync();
         try
         {
-            Bitmap? bitmap = await Task.Run(() => RenderBitmap(Appearance));
+            Bitmap? bitmap = await Task.Run(() => RenderBitmap(Appearance, Kind));
             Dispatcher.UIThread.Post(() =>
             {
                 _image = bitmap;
@@ -87,14 +93,16 @@ public sealed class ThingRow : INotifyPropertyChanged
         }
     }
 
-    public static Bitmap? RenderBitmap(Appearance appearance, int frame = 0)
+    /// <summary>List picture: outfits facing south, everything else its first pattern, first frame.</summary>
+    public static Bitmap? RenderBitmap(Appearance appearance, APPEARANCE_TYPE kind)
     {
-        if (Workspace.Sprites == null)
+        if (appearance.FrameGroup.Count == 0)
             return null;
         try
         {
-            using MemoryStream png = LegacyAppearance.GetObjectImage(appearance, Workspace.Sprites, frame);
-            return png.Length == 0 ? null : new Bitmap(png);
+            int x = kind == APPEARANCE_TYPE.AppearanceOutfit && Workspace.PatternX(appearance.FrameGroup[0].SpriteInfo) > 2 ? 2 : 0;
+            byte[] png = Workspace.RenderPng(appearance, kind, 0, x, 0);
+            return png.Length == 0 ? null : new Bitmap(new MemoryStream(png));
         }
         catch
         {
@@ -139,10 +147,9 @@ public partial class ThingsPage : UserControl, IPage
             APPEARANCE_TYPE.AppearanceMissile => things.Missile,
             _ => things.Object,
         };
-        // the dat does not store the category; the list a thing lives in decides it
-        foreach (Appearance a in source)
-            a.AppearanceType = kind;
-        rows = source.Select(a => new ThingRow(a)).ToList();
+        // the dat does not store the category; the list a thing lives in decides it (kept in the row, so a modern
+        // appearances file is written back without a type field it never had)
+        rows = source.Select(a => new ThingRow(a, kind)).ToList();
         _rows[kind] = rows;
         return rows;
     }
@@ -199,7 +206,7 @@ public partial class ThingsPage : UserControl, IPage
         if (List.SelectedItem is not ThingRow row)
             return;
         _opened = row;
-        var page = new ThingPage(row.Appearance);
+        var page = new ThingPage(row.Appearance, row.Kind);
         MainView.Current.Push(page, page.PageTitle, page.PageSubtitle);
     }
 }

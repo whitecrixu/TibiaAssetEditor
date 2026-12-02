@@ -38,6 +38,17 @@ public static class ErrorManager
     public static void ShowError(string message) => AppLog.Add("Error: " + message);
 }
 
+// LZMA.cs (sprite sheets) writes compressed sheets through it on the desktop; the app only reads sheets
+public static class CatalogWriter
+{
+    public static void WriteAllBytesAtomic(string path, byte[] bytes)
+    {
+        string temp = path + ".tmp";
+        File.WriteAllBytes(temp, bytes);
+        File.Move(temp, path, overwrite: true);
+    }
+}
+
 public static class ObdDecoder
 {
     public static void SetDatStructure(VersionInfo versionInfo) { }

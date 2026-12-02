@@ -10,8 +10,8 @@
                     <TextBlock x:Name="UpdateTitle" Classes="title" />
                     <TextBlock x:Name="UpdateNotes" Classes="muted" MaxLines="6" TextTrimming="CharacterEllipsis" />
                     <UniformGrid Columns="2">
-                        <Button Classes="Primary" Theme="{DynamicResource SolidButton}" Content="Download" Click="UpdateDownload_Click" Margin="0,0,6,0" />
-                        <Button Content="Skip this version" Click="UpdateSkip_Click" Margin="6,0,0,0" />
+                        <Button Classes="Primary" Theme="{DynamicResource SolidButton}" Content="Download" Click="UpdateDownload_Click" Margin="0,0,6,0" HorizontalAlignment="Stretch" />
+                        <Button Content="Skip this version" Click="UpdateSkip_Click" Margin="6,0,0,0" HorizontalAlignment="Stretch" />
                     </UniformGrid>
                 </StackPanel>
             </Border>
@@ -19,12 +19,12 @@
             <!-- client -->
             <Border Classes="card">
                 <StackPanel Spacing="8">
-                    <TextBlock Classes="title" Text="Client · Tibia.dat / Tibia.spr" />
+                    <TextBlock Classes="title" Text="Client · Tibia.dat / .spr or assets" />
                     <TextBlock x:Name="ClientStatus" Classes="muted" Text="Not loaded." />
                     <TextBlock x:Name="ClientFolder" Classes="muted" IsVisible="False" />
                     <UniformGrid Columns="2">
-                        <Button Content="Choose folder…" Click="ChooseClient_Click" Margin="0,0,6,0" />
-                        <Button x:Name="ReloadClientButton" Content="Reload from folder" Click="ReloadClient_Click" Margin="6,0,0,0" IsEnabled="False" />
+                        <Button Content="Choose folder…" Click="ChooseClient_Click" Margin="0,0,6,0" HorizontalAlignment="Stretch" />
+                        <Button x:Name="ReloadClientButton" Content="Reload" Click="ReloadClient_Click" Margin="6,0,0,0" IsEnabled="False" HorizontalAlignment="Stretch" />
                     </UniformGrid>
                     <Button x:Name="BrowseButton" Classes="Primary" Theme="{DynamicResource SolidButton}"
                             Content="Browse items, outfits, effects" Click="Browse_Click" IsEnabled="False" HorizontalAlignment="Stretch" />
@@ -38,8 +38,8 @@
                     <TextBlock x:Name="ServerStatus" Classes="muted" Text="Not loaded. Names and server flags show up in the item pages once loaded." />
                     <TextBlock x:Name="ServerFolder" Classes="muted" IsVisible="False" />
                     <UniformGrid Columns="2">
-                        <Button Content="Choose folder…" Click="ChooseServer_Click" Margin="0,0,6,0" />
-                        <Button x:Name="ReloadServerButton" Content="Reload from folder" Click="ReloadServer_Click" Margin="6,0,0,0" IsEnabled="False" />
+                        <Button Content="Choose folder…" Click="ChooseServer_Click" Margin="0,0,6,0" HorizontalAlignment="Stretch" />
+                        <Button x:Name="ReloadServerButton" Content="Reload" Click="ReloadServer_Click" Margin="6,0,0,0" IsEnabled="False" HorizontalAlignment="Stretch" />
                     </UniformGrid>
                 </StackPanel>
             </Border>
@@ -51,7 +51,7 @@
                     <TextBlock x:Name="ChangesStatus" Classes="muted" Text="No changes." />
                     <Button x:Name="SaveButton" Classes="Primary" Theme="{DynamicResource SolidButton}" Content="Save changes"
                             Click="Save_Click" IsEnabled="False" HorizontalAlignment="Stretch" />
-                    <TextBlock Classes="muted" Text="Saving writes the changed files back into the chosen folders. The previous version of each file is kept next to it as “-bak”. Only the files you changed are written; unchanged files stay byte-identical." />
+                    <TextBlock Classes="muted" Text="Saving (also the Save button at the top) writes the changed files back into the chosen folders. The previous version of each file is kept next to it as “-bak”. Only the files you changed are written; unchanged files stay byte-identical." />
                 </StackPanel>
             </Border>
 

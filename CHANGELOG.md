@@ -4,6 +4,27 @@ All notable changes to **Tibia MultiTool Editor By WhiteCrixu** (formerly *Tibia
 
 ---
 
+## Unreleased
+
+- 📱 **Android app**:
+  - **Tibia 11+ clients**: choose the assets folder (`catalog-content.json`);
+    the app copies only the catalog and the `appearances-*.dat`, reads the
+    sprite sheets from the folder when a picture needs them, edits the flags
+    and saves the appearances under the same name with a `-bak` (the catalog
+    is not touched; an unchanged file is written back byte-identical);
+  - thing page: play / pause the animation (frame durations of the dat),
+    four directions for outfits, idle / walking, *Save picture* (PNG) and
+    *Save all frames…* (a PNG per group, direction and frame);
+  - unsaved changes: a **Save** button at the top on every page; the back
+    gesture on the home screen and choosing or reloading a folder ask to save,
+    discard or cancel instead of losing the edits;
+  - messages (saved, errors, loaded) show at the bottom of the screen instead
+    of only in the log;
+  - lists show the frames of the walking animation; layout fixes for narrow
+    phones.
+
+---
+
 ## V2.6.8 — Outfit GIF export, Christmas for everyone
 
 - 🎄 Christmas is the theme for everyone at the start of the season: a light /

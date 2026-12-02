@@ -29,6 +29,7 @@ public class MainActivity : AvaloniaMainActivity<App>
         Directory.CreateDirectory(Workspace.ServerDir);
         Workspace.LoadSettings();
 
+        MainView.Exit = Finish;
         base.OnCreate(savedInstanceState);
     }
 }

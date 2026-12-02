@@ -8,7 +8,7 @@
             <RadioButton x:Name="EffectsTab" Theme="{DynamicResource ButtonRadioButton}" GroupName="kind" Content="Effects" Click="Kind_Click" HorizontalAlignment="Stretch" />
             <RadioButton x:Name="MissilesTab" Theme="{DynamicResource ButtonRadioButton}" GroupName="kind" Content="Missiles" Click="Kind_Click" HorizontalAlignment="Stretch" />
         </UniformGrid>
-        <TextBox x:Name="SearchBox" Grid.Row="1" Margin="12,0,12,6" Watermark="Search by id or name (e.g. 2160, crystal coin, 100-200)" />
+        <TextBox x:Name="SearchBox" Grid.Row="1" Margin="12,0,12,6" Watermark="Id, name or range (2160, crystal coin, 100-200)" />
         <TextBlock x:Name="CountText" Grid.Row="2" Classes="muted" Margin="16,0,16,6" />
         <ListBox x:Name="List" Grid.Row="3" SelectionMode="Single" SelectionChanged="List_SelectionChanged"
                  Background="Transparent">
