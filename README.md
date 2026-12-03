@@ -49,6 +49,9 @@ clients (`Tibia.dat` / `Tibia.spr`) and 11+ clients (assets folder with
 Windows, Linux and Android share one version number and are published in a
 single release. See [`CHANGELOG.md`](CHANGELOG.md).
 
+- v2.6.9: the Android app opens Tibia 11+ clients (assets folder), plays
+  animations, turns outfits, saves pictures and asks before unsaved changes
+  are lost.
 - v2.6.8: DAT editor exports outfits like items (an animated GIF per direction,
   idle / walking, addon and mount), the selected appearance on its own and each
   category in its own folder; Christmas theme for everyone this season.

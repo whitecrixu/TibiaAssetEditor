@@ -4,7 +4,7 @@ All notable changes to **Tibia MultiTool Editor By WhiteCrixu** (formerly *Tibia
 
 ---
 
-## Unreleased
+## V2.6.9 — Android: Tibia 11+ clients, animations, safer saving
 
 - 📱 **Android app**:
   - **Tibia 11+ clients**: choose the assets folder (`catalog-content.json`);
